@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Finish } from "./screens/Finish";
 import { Main } from "./screens/Main";
+import { Saved } from "./screens/Saved";
 import { TrackGoal } from "./screens/TrackGoal";
 import { TrackRunning } from "./screens/TrackRunning";
 import { StoreProvider } from "./store";
@@ -15,6 +16,7 @@ export default function App() {
           <Route path="/track" element={<TrackGoal />} />
           <Route path="/track/running" element={<TrackRunning />} />
           <Route path="/finish" element={<Finish />} />
+          <Route path="/saved" element={<Saved />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
