@@ -7,12 +7,13 @@ import { useNow, useSessionName, useStore } from "../useStore";
 import "./track.css";
 
 export function TrackRunning() {
-  const { running, sessions, togglePause, stopSession } = useStore();
+  const { running, stopped, sessions, togglePause, stopSession } = useStore();
   const nameOf = useSessionName();
   const navigate = useNavigate();
   const now = useNow(250); // a few times a second, so the clock turns over on time
 
-  if (!running) return <Navigate to="/track" replace />;
+  // No session running: if one was just stopped, go to Finish; otherwise pick a goal.
+  if (!running) return <Navigate to={stopped ? "/finish" : "/track"} replace />;
 
   const paused = running.pausedAt !== null;
   const elapsed = elapsedSeconds(running, now);

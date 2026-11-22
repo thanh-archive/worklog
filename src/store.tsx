@@ -78,7 +78,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setStopped(null);
       return session.id;
     },
-    discardSession: () => setStopped(null),
+    discardSession: () => {
+      setStopped(null);
+      setLastSavedId(null);
+    },
     lastSavedId,
   };
 
