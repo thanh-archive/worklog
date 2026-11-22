@@ -1,7 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { DevSwitch } from "./components/DevSwitch";
 import { Finish } from "./screens/Finish";
+import { Home } from "./screens/Home";
 import { Log } from "./screens/Log";
-import { Main } from "./screens/Main";
 import { Recap } from "./screens/Recap";
 import { Saved } from "./screens/Saved";
 import { Surprise } from "./screens/Surprise";
@@ -9,13 +10,15 @@ import { TrackGoal } from "./screens/TrackGoal";
 import { TrackRunning } from "./screens/TrackRunning";
 import { StoreProvider } from "./store";
 
-// Which address shows which screen.
+// Which address shows which screen. The flow:
+// Home → Track → Running → Finish → Saved → Recap → Home
+// Home's Explore → Surprise → Track (question as the goal)
 export default function App() {
   return (
     <StoreProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Main />} />
+          <Route path="/" element={<Home />} />
           <Route path="/track" element={<TrackGoal />} />
           <Route path="/track/running" element={<TrackRunning />} />
           <Route path="/finish" element={<Finish />} />
@@ -25,6 +28,8 @@ export default function App() {
           <Route path="/log" element={<Log />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        {/* Only while developing (npm run dev); left out of real builds. */}
+        {import.meta.env.DEV && <DevSwitch />}
       </BrowserRouter>
     </StoreProvider>
   );

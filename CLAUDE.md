@@ -27,14 +27,24 @@ The user is learning. Explain each command in one plain line before running it.
 
 - Components never hard-code a color, size or font; use a CSS variable from
   the tokens.
-- Screen code lives in `src/<screen>/` (e.g. `src/track/`).
-- No backend yet: data comes from `src/data/fakeData.ts` and nothing is saved.
+- Screens live in `src/screens/`, one `.tsx` + `.css` each. Shared pieces
+  (header, blobs, calendar, bars) live in `src/components/`.
+- **All fake data is in `src/fakeData.ts`.** Screens read it through
+  `useStore()` (`src/useStore.ts`); `src/store.tsx` holds in-memory changes
+  and resets on refresh. To add a database, replace fakeData + store.
+- Hours, streaks and achievements are calculated in `src/lib/stats.ts`,
+  never stored (SPEC.md rule).
+- No login, saving or database yet.
 
 ## Status
 
-- Built: Track screen (goal step + running timer).
-- Not built: Home, Surprise, Finish, Saved, Recap, Log, First day; Supabase,
-  sign-in, saving.
+- Built (fake data): Home, First-Day, Track (goal + running), Finish, Saved,
+  Recap, Surprise, Log. Routes are in `src/App.tsx`.
+- First-Day shows on Home while there are no sessions.
+- Dev-only switch (bottom-left, `npm run dev` only) flips between
+  "Has data" and "Empty".
+- Not built: Supabase, Google sign-in, saving, Log Edit/Delete,
+  Connect GitHub, question sync.
 
 ## Commands
 
