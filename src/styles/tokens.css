@@ -1,0 +1,70 @@
+/*
+  Worklog design tokens ("Apple calm").
+
+  NOTE: the root /tokens.css is currently a copy of SPEC.md, not CSS.
+  These values were copied from design/Track-Goal.html and
+  design/Track-Running.html. When the real tokens.css is restored,
+  reconcile the two and keep only one.
+*/
+:root {
+  /* Fonts */
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Colors */
+  --color-bg: #fff;
+  --color-text: #1d1d1f;
+  --color-text-secondary: #45454a;
+  --color-button-primary-bg: #1d1d1f;
+  --color-button-primary-text: #fff;
+  --color-button-secondary-bg: #f2f2f4;
+  --color-link: #0071e3;
+  --color-link-hover: #0077ed;
+  --color-focus: #0071e3;
+  --color-divider: rgba(0, 0, 0, 0.08);
+  --color-goal-underline: rgba(29, 29, 31, 0.18);
+  --color-nav-bg: rgba(255, 255, 255, 0.6);
+  --color-nav-active-bg: #fff;
+  --shadow-nav-active: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-palette-button: 0 0 0 3px rgba(255, 255, 255, 0.7), 0 1px 3px rgba(0, 0, 0, 0.12);
+
+  /* Type sizes */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 20px;
+  --text-timer: 200px;
+  /* Goal text shrinks as it gets longer (see goalFontSize in GoalStep.tsx) */
+  --goal-size-1: 64px;
+  --goal-size-2: 52px;
+  --goal-size-3: 42px;
+  --goal-size-4: 34px;
+  --goal-size-5: 28px;
+
+  /* Spacing */
+  --space-page-x: 64px;
+  --space-header-y: 20px;
+  --space-header-x: 40px;
+
+  /* Radii */
+  --radius-pill: 999px;
+  --radius-nav: 9px;
+  --radius-nav-item: 7px;
+
+  /* Motion */
+  --blob-blur: 70px;
+  --blob-opacity: 0.9;
+  --paused-timer-opacity: 0.45;
+
+  /* Blob palettes: 10 palettes x 4 colors */
+  --blob-p0-c0: oklch(0.86 0.1 150);  --blob-p0-c1: oklch(0.9 0.08 185);  --blob-p0-c2: oklch(0.92 0.08 115); --blob-p0-c3: oklch(0.9 0.07 160);
+  --blob-p1-c0: oklch(0.86 0.08 230); --blob-p1-c1: oklch(0.9 0.07 195);  --blob-p1-c2: oklch(0.91 0.06 265); --blob-p1-c3: oklch(0.9 0.06 210);
+  --blob-p2-c0: oklch(0.87 0.08 300); --blob-p2-c1: oklch(0.9 0.07 345);  --blob-p2-c2: oklch(0.91 0.06 265); --blob-p2-c3: oklch(0.9 0.06 320);
+  --blob-p3-c0: oklch(0.89 0.08 65);  --blob-p3-c1: oklch(0.88 0.08 35);  --blob-p3-c2: oklch(0.93 0.07 100); --blob-p3-c3: oklch(0.9 0.06 50);
+  --blob-p4-c0: oklch(0.89 0.06 160); --blob-p4-c1: oklch(0.9 0.06 290);  --blob-p4-c2: oklch(0.92 0.05 220); --blob-p4-c3: oklch(0.91 0.05 120);
+  --blob-p5-c0: oklch(0.89 0.07 20);  --blob-p5-c1: oklch(0.91 0.06 60);  --blob-p5-c2: oklch(0.9 0.05 330);  --blob-p5-c3: oklch(0.92 0.05 90);
+  --blob-p6-c0: oklch(0.88 0.07 240); --blob-p6-c1: oklch(0.91 0.06 170); --blob-p6-c2: oklch(0.93 0.05 200); --blob-p6-c3: oklch(0.9 0.05 260);
+  --blob-p7-c0: oklch(0.9 0.06 280);  --blob-p7-c1: oklch(0.9 0.06 140);  --blob-p7-c2: oklch(0.92 0.05 320); --blob-p7-c3: oklch(0.92 0.05 170);
+  --blob-p8-c0: oklch(0.91 0.05 85);  --blob-p8-c1: oklch(0.9 0.05 45);   --blob-p8-c2: oklch(0.92 0.04 120); --blob-p8-c3: oklch(0.91 0.04 70);
+  --blob-p9-c0: oklch(0.9 0.07 175);  --blob-p9-c1: oklch(0.9 0.06 0);    --blob-p9-c2: oklch(0.92 0.05 140); --blob-p9-c3: oklch(0.91 0.05 20);
+}

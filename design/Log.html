@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:#0071e3;text-decoration:none}a:hover{color:#0077ed;text-decoration:underline}
+@keyframes wl-m1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(120px,180px) scale(1.04)}66%{transform:translate(-120px,-20px) scale(.96)}}
+@keyframes wl-m2{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(-70px,180px) scale(.96)}70%{transform:translate(50px,80px) scale(1.04)}}
+@keyframes wl-m3{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(260px,50px) scale(1.05)}70%{transform:translate(120px,-40px) scale(.95)}}
+@keyframes wl-m4{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120px,40px) scale(1.05)}}
+@keyframes wl-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wl-out{0%,35%{opacity:1;max-height:80px}100%{opacity:0;max-height:0}}
+@keyframes wl-fly{0%{left:540px;top:336px;width:200px;height:64px;border-radius:16px;opacity:0;transform:scale(.85)}15%{opacity:1;transform:scale(1)}45%{left:540px;top:336px;width:200px;height:64px;border-radius:16px}100%{left:745px;top:556px;width:28px;height:28px;border-radius:7px;opacity:1;transform:scale(1)}}
+@keyframes wl-fade-text{0%,40%{opacity:1}55%,100%{opacity:0}}
+@keyframes wl-ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes wl-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes wl-pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes wl-rise{from{opacity:0;transform:translate(-4px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+.wl-row{max-height:80px;transition:background .15s ease}.wl-row:hover{background:#f5f5f7}.wl-tick{opacity:.3;transition:opacity .15s ease,background .15s ease}.wl-row:hover .wl-tick,.wl-tick:focus-visible,.wl-finish .wl-tick{opacity:1}.wl-tick:hover{background:#e8e8ed}.wl-finish{animation:wl-out .75s ease forwards;overflow:hidden}.wl-paused *{animation-play-state:paused!important}.wl-in{animation:wl-in .45s ease both}
+@media (prefers-reduced-motion:reduce){}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 40px;border-bottom:1px solid rgba(0,0,0,.06)">
+    <div style="font-weight:600;font-size:15px;letter-spacing:-.01em;width:220px">Worklog</div>
+    <nav aria-label="Main" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:9px"><a href="Main.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Home</a><a href="Track-Goal.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Track</a><a href="Log.dc.html" aria-current="page" style="padding:6px 16px;border-radius:7px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08);font-size:13px;font-weight:500;color:#1d1d1f;text-decoration:none">Log</a></nav>
+    <div style="width:220px"></div>
+  </div>
+  <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0">
+    <div style="padding:36px 48px 0;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:hidden;border-right:1px solid rgba(0,0,0,.06)">
+      <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.025em">Session log</h1><p style="margin:6px 0 0;font-size:15px;color:#6e6e73">7 sessions this week · 6h 42m</p></div>
+      <div role="group" aria-label="Filter by project" style="display:flex;flex-wrap:wrap;gap:6px">
+        <button type="button" aria-pressed="true" style="padding:6px 14px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer">All</button>
+        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Thesis — Chapter 3</button>
+        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Japanese N3 prep</button>
+        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Portfolio redesign</button>
+        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Rust async runtime</button>
+        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Explore</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Today</span><span style="font-weight:400;font-variant-numeric:tabular-nums">2h 42m</span></div>
+            
+              <button type="button" onClick="{{ sel.s1.pick }}" aria-pressed="{{ sel.s1.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s1.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">9:12 – 10:37 AM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Thesis — Chapter 3</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Draft section 3.2 — the methods paragraph</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ececf0;color:#45454a">Partly</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 25m</span>
+              </button>
+            
+              <button type="button" onClick="{{ sel.s2.pick }}" aria-pressed="{{ sel.s2.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s2.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">11:05 – 11:50 AM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Japanese N3 prep</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Finish grammar unit 7</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">45m</span>
+              </button>
+            
+              <button type="button" onClick="{{ sel.s3.pick }}" aria-pressed="{{ sel.s3.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s3.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">2:20 – 2:52 PM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Explore</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">How Postgres stores a row on disk</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">32m</span>
+              </button>
+            
+          </div>
+        
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Yesterday</span><span style="font-weight:400;font-variant-numeric:tabular-nums">2h 20m</span></div>
+            
+              <button type="button" onClick="{{ sel.s4.pick }}" aria-pressed="{{ sel.s4.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s4.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">8:40 – 9:30 AM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Portfolio redesign</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pick the case study for the hero section</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">50m</span>
+              </button>
+            
+              <button type="button" onClick="{{ sel.s5.pick }}" aria-pressed="{{ sel.s5.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s5.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">4:10 – 5:40 PM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Thesis — Chapter 3</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Outline chapter 3</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 30m</span>
+              </button>
+            
+          </div>
+        
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Tuesday, November 17</span><span style="font-weight:400;font-variant-numeric:tabular-nums">1h 40m</span></div>
+            
+              <button type="button" onClick="{{ sel.s6.pick }}" aria-pressed="{{ sel.s6.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s6.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">10:00 – 10:25 AM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Rust async runtime</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Read the chapter on executors</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.95 0.035 60);color:oklch(0.42 0.1 55)">Missed</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">25m</span>
+              </button>
+            
+              <button type="button" onClick="{{ sel.s7.pick }}" aria-pressed="{{ sel.s7.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s7.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+                <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">7:30 – 8:45 PM</span>
+                <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Japanese N3 prep</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mock test, listening section</span></span>
+                <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ececf0;color:#45454a">Partly</span>
+                <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 15m</span>
+              </button>
+            
+          </div>
+        
+      </div>
+    </div>
+    <div style="padding:36px 32px;background:#fbfbfd;display:flex;flex-direction:column;gap:22px;min-height:0">
+      <div><div style="font-size:13px;color:#6e6e73">{{ logDetail.dateLabel }}</div><div style="font-size:20px;font-weight:600;letter-spacing:-.015em;margin-top:4px">{{ logDetail.project }}</div></div>
+      <div style="display:flex;align-items:baseline;gap:14px"><div style="font-size:26px;font-weight:500;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums">{{ logDetail.durLong }}</div><div style="font-size:13px;color:#6e6e73">{{ logDetail.range }}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#6e6e73">Goal</span><span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:{{ logDetail.badgeBg }};color:{{ logDetail.badgeFg }}">{{ logDetail.outcome }}</span></div><div style="font-size:15px;font-weight:500;line-height:1.4">{{ logDetail.goal }}</div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;color:#6e6e73">Output</span><div style="font-size:15px;line-height:1.55">{{ logDetail.output }}</div></div>
+      <div style="margin-top:auto;display:flex;gap:10px"><button type="button" style="padding:10px 20px;border:0;border-radius:999px;background:#ececf0;color:#1d1d1f;font:inherit;font-size:15px;font-weight:500;cursor:pointer">Edit</button><button type="button" style="padding:10px 16px;border:0;background:none;color:#4a4a4f;font:inherit;font-size:15px;cursor:pointer">Delete</button></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { sel: 's1' };
+  renderVals() {
+    const days = [
+      ['Thursday, November 19', [
+        ['s1', '9:12 – 10:37 AM', 'Thesis — Chapter 3', '1:24:37', 'Draft section 3.2 — the methods paragraph', 'Partly', 'Wrote 640 words of 3.2. The methods paragraph is done. The sampling argument still needs a source.'],
+        ['s2', '11:05 – 11:50 AM', 'Japanese N3 prep', '0:45:12', 'Finish grammar unit 7', 'Hit', 'Unit 7 done. Added 32 cards to Anki.'],
+        ['s3', '2:20 – 2:52 PM', 'Explore', '0:32:40', 'How Postgres stores a row on disk', 'Hit', 'Rows live in 8 kB pages. Each row has a header that says which transactions can see it. Wrote a one-page summary.']]],
+      ['Wednesday, November 18', [
+        ['s4', '8:40 – 9:30 AM', 'Portfolio redesign', '0:50:03', 'Pick the case study for the hero section', 'Hit', 'Chose the checkout redesign. Wrote the first two lines of hero copy.'],
+        ['s5', '4:10 – 5:40 PM', 'Thesis — Chapter 3', '1:30:21', 'Outline chapter 3', 'Hit', 'Full outline with 5 sections. Section 3.2 is the weakest.']]],
+      ['Tuesday, November 17', [
+        ['s6', '10:00 – 10:25 AM', 'Rust async runtime', '0:25:08', 'Read the chapter on executors', 'Missed', 'Got through a third of it. Stopped for a call.'],
+        ['s7', '7:30 – 8:45 PM', 'Japanese N3 prep', '1:15:44', 'Mock test, listening section', 'Partly', 'Scored 21 of 30. Weak on fast casual speech.']]]
+    ];
+    const badge = { Hit: ['oklch(0.94 0.05 150)', 'oklch(0.36 0.1 150)'], Partly: ['#ececf0', '#45454a'], Missed: ['oklch(0.95 0.035 60)', 'oklch(0.42 0.1 55)'] };
+    const sel = {};
+    let detail = null;
+    days.forEach(([date, ss]) => ss.forEach(([id, range, project, durLong, goal, outcome, output]) => {
+      const on = this.state.sel === id;
+      sel[id] = { bg: on ? '#f0f0f3' : 'transparent', pressed: on, pick: () => this.setState({ sel: id }) };
+      if (on) detail = { dateLabel: date, project, durLong, range, goal, outcome, output, badgeBg: badge[outcome][0], badgeFg: badge[outcome][1] };
+    }));
+    return { sel, logDetail: detail };
+  }
+}
+</script>
+</body>
+</html>

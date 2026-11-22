@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track — set a goal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}a{color:#0071e3;text-decoration:none}a:hover{color:#0077ed;text-decoration:underline}
+@keyframes wl-m1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(120px,180px) scale(1.04)}66%{transform:translate(-120px,-20px) scale(.96)}}
+@keyframes wl-m2{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(-70px,180px) scale(.96)}70%{transform:translate(50px,80px) scale(1.04)}}
+@keyframes wl-m3{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(260px,50px) scale(1.05)}70%{transform:translate(120px,-40px) scale(.95)}}
+@keyframes wl-m4{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120px,40px) scale(1.05)}}
+@keyframes wl-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wl-out{0%,35%{opacity:1;max-height:80px}100%{opacity:0;max-height:0}}
+@keyframes wl-fly{0%{left:540px;top:336px;width:200px;height:64px;border-radius:16px;opacity:0;transform:scale(.85)}15%{opacity:1;transform:scale(1)}45%{left:540px;top:336px;width:200px;height:64px;border-radius:16px}100%{left:745px;top:556px;width:28px;height:28px;border-radius:7px;opacity:1;transform:scale(1)}}
+@keyframes wl-fade-text{0%,40%{opacity:1}55%,100%{opacity:0}}
+@keyframes wl-ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes wl-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes wl-pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes wl-rise{from{opacity:0;transform:translate(-4px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+.wl-row{max-height:80px;transition:background .15s ease}.wl-row:hover{background:#f5f5f7}.wl-tick{opacity:.3;transition:opacity .15s ease,background .15s ease}.wl-row:hover .wl-tick,.wl-tick:focus-visible,.wl-finish .wl-tick{opacity:1}.wl-tick:hover{background:#e8e8ed}.wl-finish{animation:wl-out .75s ease forwards;overflow:hidden}.wl-paused *{animation-play-state:paused!important}.wl-in{animation:wl-in .45s ease both}
+@media (prefers-reduced-motion:reduce){}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;position:relative;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div class="" style="position:absolute;inset:0;overflow:hidden" aria-hidden="true"><div style="position:absolute;left:560px;top:-300px;width:760px;height:760px;border-radius:50%;opacity:.9;background:radial-gradient(circle closest-side, {{ bc.c0 }} 0%, {{ bc.c0 }} 20%, rgba(255,255,255,0) 100%);filter:blur(70px);animation:wl-m1 22s ease-in-out infinite"></div><div style="position:absolute;left:800px;top:40px;width:680px;height:680px;border-radius:50%;opacity:.9;background:radial-gradient(circle closest-side, {{ bc.c1 }} 0%, {{ bc.c1 }} 20%, rgba(255,255,255,0) 100%);filter:blur(70px);animation:wl-m2 26s ease-in-out infinite"></div><div style="position:absolute;left:260px;top:-340px;width:620px;height:620px;border-radius:50%;opacity:.9;background:radial-gradient(circle closest-side, {{ bc.c2 }} 0%, {{ bc.c2 }} 20%, rgba(255,255,255,0) 100%);filter:blur(70px);animation:wl-m3 20s ease-in-out infinite"></div><div style="position:absolute;left:880px;top:-260px;width:560px;height:560px;border-radius:50%;opacity:.9;background:radial-gradient(circle closest-side, {{ bc.c3 }} 0%, {{ bc.c3 }} 20%, rgba(255,255,255,0) 100%);filter:blur(70px);animation:wl-m4 17s ease-in-out infinite"></div><div style="position:absolute;inset:0;background:radial-gradient(85% 75% at 0% 100%, #fff 40%, rgba(255,255,255,0) 100%)"></div></div>
+  <div style="position:relative;height:100%;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 40px">
+      <div style="font-weight:600;font-size:15px;letter-spacing:-.01em;width:220px">Worklog</div>
+      <nav aria-label="Main" style="display:flex;gap:2px;padding:2px;background:rgba(255,255,255,.6);backdrop-filter:blur(20px);border-radius:9px"><a href="Main.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#45454a;text-decoration:none">Home</a><a href="Track-Goal.dc.html" aria-current="page" style="padding:6px 16px;border-radius:7px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08);font-size:13px;font-weight:500;color:#1d1d1f;text-decoration:none">Track</a><a href="Log.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#45454a;text-decoration:none">Log</a></nav>
+      <div style="width:220px;display:flex;justify-content:flex-end"><button type="button" onClick="{{ nextPal }}" aria-label="New background colors" title="New colors" style="width:30px;height:30px;padding:0;border:0;border-radius:999px;cursor:pointer;background:{{ palDot }};box-shadow:0 0 0 3px rgba(255,255,255,.7),0 1px 3px rgba(0,0,0,.12)"></button></div>
+    </div>
+    
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 64px 72px">
+        <div style="font-size:20px;font-weight:500;letter-spacing:-.01em">Thesis — Chapter 3</div>
+        <label for="wl-goal2" style="font-size:13px;color:#45454a;margin-top:8px">Goal for this session</label>
+        <textarea id="wl-goal2" rows="1" value="{{ tGoal }}" onChange="{{ onTGoal }}" placeholder="What will you finish?" style="width:960px;max-width:100%;height:{{ goalH }};box-sizing:border-box;border:0;border-bottom:2px solid rgba(29,29,31,.18);border-radius:0;background:transparent;font:inherit;font-size:{{ goalSize }};font-weight:300;letter-spacing:-.025em;line-height:1.12;padding:0 0 12px;color:#1d1d1f;resize:none;overflow:hidden;transition:font-size .25s ease,height .25s ease"></textarea>
+        <div style="display:flex;align-items:center;gap:20px;margin-top:22px">
+          <a href="Track-Running.dc.html" style="padding:14px 32px;border-radius:999px;background:#1d1d1f;color:#fff;font-size:15px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-block">Start tracking</a>
+          <div style="font-size:13px;color:#45454a">Shift+Enter for a new line</div>
+        </div>
+      </div>
+    
+    
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  state = { goal: 'Draft section 3.2 — the methods paragraph', pal: 0 };
+  renderVals() {
+    const PAL = [
+      ['oklch(0.86 0.1 150)', 'oklch(0.9 0.08 185)', 'oklch(0.92 0.08 115)', 'oklch(0.9 0.07 160)'],
+      ['oklch(0.86 0.08 230)', 'oklch(0.9 0.07 195)', 'oklch(0.91 0.06 265)', 'oklch(0.9 0.06 210)'],
+      ['oklch(0.87 0.08 300)', 'oklch(0.9 0.07 345)', 'oklch(0.91 0.06 265)', 'oklch(0.9 0.06 320)'],
+      ['oklch(0.89 0.08 65)', 'oklch(0.88 0.08 35)', 'oklch(0.93 0.07 100)', 'oklch(0.9 0.06 50)'],
+      ['oklch(0.89 0.06 160)', 'oklch(0.9 0.06 290)', 'oklch(0.92 0.05 220)', 'oklch(0.91 0.05 120)'],
+      ['oklch(0.89 0.07 20)', 'oklch(0.91 0.06 60)', 'oklch(0.9 0.05 330)', 'oklch(0.92 0.05 90)'],
+      ['oklch(0.88 0.07 240)', 'oklch(0.91 0.06 170)', 'oklch(0.93 0.05 200)', 'oklch(0.9 0.05 260)'],
+      ['oklch(0.9 0.06 280)', 'oklch(0.9 0.06 140)', 'oklch(0.92 0.05 320)', 'oklch(0.92 0.05 170)'],
+      ['oklch(0.91 0.05 85)', 'oklch(0.9 0.05 45)', 'oklch(0.92 0.04 120)', 'oklch(0.91 0.04 70)'],
+      ['oklch(0.9 0.07 175)', 'oklch(0.9 0.06 0)', 'oklch(0.92 0.05 140)', 'oklch(0.91 0.05 20)']
+    ];
+    const pal = PAL[this.state.pal % PAL.length];
+    const gl = this.state.goal.length;
+    const gs = gl <= 24 ? 64 : gl <= 48 ? 52 : gl <= 80 ? 42 : gl <= 130 ? 34 : 28;
+    const lines = Math.min(5, Math.max(1, Math.ceil(gl / Math.floor(960 / (gs * 0.5)))));
+    return {
+      bc: { c0: pal[0], c1: pal[1], c2: pal[2], c3: pal[3] }, palDot: `linear-gradient(135deg, ${pal[0]}, ${pal[1]} 55%, ${pal[2]})`, nextPal: () => this.setState(s => ({ pal: (s.pal + 1) % PAL.length })),
+      tGoal: this.state.goal, onTGoal: e => this.setState({ goal: e.target.value }),
+      goalSize: gs + 'px', goalH: Math.round(lines * gs * 1.12 + 14) + 'px'
+    };
+  }
+}
+</script>
+</body>
+</html>
