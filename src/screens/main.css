@@ -1,0 +1,135 @@
+/* Home (design/Main.html) */
+.wl-home-main {
+  padding: 44px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+.wl-home-date { letter-spacing: -0.02em; }
+.wl-home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.wl-home-side {
+  padding: 36px 32px;
+  gap: 20px;
+  overflow: hidden;
+}
+.wl-home-projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wl-new-project {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-button-primary-bg);
+  color: var(--color-button-primary-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.wl-new-project:disabled {
+  background: var(--color-fill-strong);
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+.wl-add-row { display: flex; gap: 8px; }
+.wl-full-note {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  background: var(--color-fill);
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+
+.wl-project-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-outline);
+  overflow: auto;
+  min-height: 0;
+}
+.wl-row {
+  max-height: 80px;
+  transition: background 0.15s ease;
+}
+.wl-row:hover { background: var(--color-fill-hover); }
+.wl-explore-row,
+.wl-explore-row:hover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.wl-explore-name { flex: 1; font-size: var(--text-md); font-weight: 500; }
+.wl-list-divider { height: 1px; background: var(--color-border-subtle); }
+
+.wl-project-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 16px;
+}
+.wl-project-row.has-border { border-top: 1px solid var(--color-border-subtle); }
+.wl-project-link,
+.wl-project-link:hover {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.wl-proj-name {
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wl-proj-name.is-struck { text-decoration: line-through; }
+.wl-project-hours {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ✓ button: faint until you hover the row */
+.wl-tick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.3;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.wl-row:hover .wl-tick,
+.wl-tick:focus-visible,
+.wl-tick.is-on { opacity: 1; }
+.wl-tick:hover { background: var(--color-fill-hover-strong); }
+.wl-tick.is-on { color: var(--heat-4); }
+.wl-finish {
+  animation: wl-out 0.75s ease forwards;
+  overflow: hidden;
+}

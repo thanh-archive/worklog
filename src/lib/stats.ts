@@ -1,0 +1,226 @@
+// Calculations from SPEC.md §3, plus text formats. Nothing here is stored;
+// it's all worked out from sessions every time.
+import type { Session } from "../fakeData";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// ---------------------------------------------------------------- days
+
+// Midnight of the day `ms` falls on (the browser's time zone for now;
+// later the user's time_zone setting).
+export function startOfDay(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+export function addDays(dayStart: number, n: number): number {
+  const d = new Date(dayStart);
+  d.setDate(d.getDate() + n);
+  return d.getTime();
+}
+
+export function dayKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+// Sunday that starts the week `ms` is in.
+export function startOfWeek(ms: number): number {
+  const day = startOfDay(ms);
+  return addDays(day, -new Date(day).getDay());
+}
+
+// ---------------------------------------------------------------- sessions
+
+// Session length = ended − started − paused time.
+export function sessionSeconds(s: Session): number {
+  return Math.max(0, Math.round((s.endedAt - s.startedAt) / 1000) - s.pausedSeconds);
+}
+
+// Seconds worked per day. A session counts on the day it started.
+export function secondsByDay(sessions: Session[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const s of sessions) {
+    const k = dayKey(s.startedAt);
+    map.set(k, (map.get(k) ?? 0) + sessionSeconds(s));
+  }
+  return map;
+}
+
+export function sessionsOnDay(sessions: Session[], dayStart: number): Session[] {
+  const end = addDays(dayStart, 1);
+  return sessions.filter((s) => s.startedAt >= dayStart && s.startedAt < end);
+}
+
+export function sessionsBetween(sessions: Session[], from: number, to: number): Session[] {
+  return sessions.filter((s) => s.startedAt >= from && s.startedAt < to);
+}
+
+export function totalSeconds(sessions: Session[]): number {
+  return sessions.reduce((sum, s) => sum + sessionSeconds(s), 0);
+}
+
+// ---------------------------------------------------------------- streak
+
+const STREAK_MIN_SECONDS = 30 * 60;
+
+// Days that count: at least one session of 30 minutes or more.
+function countingDays(sessions: Session[]): Set<string> {
+  const set = new Set<string>();
+  for (const s of sessions) if (sessionSeconds(s) >= STREAK_MIN_SECONDS) set.add(dayKey(s.startedAt));
+  return set;
+}
+
+// Count back day by day. If today doesn't count yet, start from yesterday.
+export function currentStreak(sessions: Session[], now: number): number {
+  const days = countingDays(sessions);
+  let day = startOfDay(now);
+  if (!days.has(dayKey(day))) day = addDays(day, -1);
+  let n = 0;
+  while (days.has(dayKey(day))) {
+    n++;
+    day = addDays(day, -1);
+  }
+  return n;
+}
+
+// For the Recap: the latest earlier streak at least as long as the current one.
+// Returns its last day, or null if the current streak is the longest ever.
+export function lastStreakAtLeast(sessions: Session[], length: number, now: number): number | null {
+  const days = countingDays(sessions);
+  let day = startOfDay(now);
+  if (!days.has(dayKey(day))) day = addDays(day, -1);
+  day = addDays(day, -length - 1); // skip the current streak and the gap before it
+  const first = sessions.length ? startOfDay(sessions[0].startedAt) : day;
+  let run = 0;
+  let runEnd = 0;
+  for (; day >= first; day = addDays(day, -1)) {
+    if (days.has(dayKey(day))) {
+      if (run === 0) runEnd = day;
+      run++;
+      if (run >= length) return runEnd;
+    } else run = 0;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- calendar
+
+// Activity level 0–4 for a day's total (colors --heat-0 … --heat-4).
+export function heatLevel(seconds: number): number {
+  const h = seconds / 3600;
+  if (h <= 0) return 0;
+  if (h < 1) return 1;
+  if (h < 2) return 2;
+  if (h < 3) return 3;
+  return 4;
+}
+
+// `weeks` columns, each Sunday→Saturday, ending with this week.
+export type CalendarDay = { start: number; future: boolean; today: boolean };
+export function calendarWeeks(now: number, weeks: number): CalendarDay[][] {
+  const today = startOfDay(now);
+  const firstSunday = addDays(startOfWeek(now), -7 * (weeks - 1));
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const start = addDays(firstSunday, w * 7 + d);
+      return { start, future: start > today, today: start === today };
+    }),
+  );
+}
+
+// Month name above each column that holds the 1st of a month. The first
+// column also gets its month, unless a new month starts within 2 columns.
+export function monthLabels(columns: CalendarDay[][]): string[] {
+  const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short" });
+  const hasFirst = (col: CalendarDay[]) => col.find((d) => new Date(d.start).getDate() === 1);
+  return columns.map((col, i) => {
+    const first = hasFirst(col);
+    if (first) return month(first.start);
+    if (i === 0 && !columns.slice(1, 3).some(hasFirst)) return month(col[0].start);
+    return "";
+  });
+}
+
+// This week, Sunday→Saturday, with seconds per day.
+export function weekBars(sessions: Session[], now: number) {
+  const byDay = secondsByDay(sessions);
+  const sunday = startOfWeek(now);
+  const today = startOfDay(now);
+  return ["S", "M", "T", "W", "T", "F", "S"].map((label, i) => {
+    const start = addDays(sunday, i);
+    return { label, start, seconds: byDay.get(dayKey(start)) ?? 0, today: start === today, future: start > today };
+  });
+}
+
+// ---------------------------------------------------------------- formats
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// 1:24:37
+export function formatClock(sec: number): string {
+  return `${Math.floor(sec / 3600)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+}
+
+// 45m · 1h 05m · 2h 42m
+export function formatHM(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor(sec / 60) % 60;
+  return h ? `${h}h ${pad(m)}m` : `${m}m`;
+}
+
+// 45m (Track's "Today" list)
+export function formatMinutes(sec: number): string {
+  return `${Math.floor(sec / 60)}m`;
+}
+
+// Hours as the unit: 12.5h · 31h · 486h
+export function formatHours(sec: number): string {
+  const h = sec / 3600;
+  if (h >= 100) return `${Math.round(h)}h`;
+  return `${Number(h.toFixed(1))}h`;
+}
+
+// 9:12 AM
+export function formatTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+// 9:12 – 10:37 AM (or 11:40 AM – 12:20 PM)
+export function formatTimeRange(start: number, end: number): string {
+  const a = formatTime(start);
+  const b = formatTime(end);
+  const [aTime, aAmPm] = a.split(" ");
+  return aAmPm === b.split(" ")[1] ? `${aTime} – ${b}` : `${a} – ${b}`;
+}
+
+// Thursday, November 19
+export function formatLongDate(ms: number): string {
+  return new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
+// Today · Yesterday · Tuesday, November 17
+export function formatDayHeading(dayStart: number, now: number): string {
+  const today = startOfDay(now);
+  if (dayStart === today) return "Today";
+  if (dayStart === addDays(today, -1)) return "Yesterday";
+  return formatLongDate(dayStart);
+}
+
+// 1st 2nd 3rd 4th 11th 12th 13th 21st
+export function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${s}`;
+}
+
+// just now · 2 min ago · 3 h ago · Tuesday
+export function formatAgo(ms: number, now: number): string {
+  const min = Math.floor((now - ms) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
+  return new Date(ms).toLocaleDateString("en-US", { weekday: "long" });
+}
+
+export { DAY_MS };

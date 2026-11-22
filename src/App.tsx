@@ -1,6 +1,21 @@
-import { TrackScreen } from "./track/TrackScreen";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { Main } from "./screens/Main";
+import { TrackGoal } from "./screens/TrackGoal";
+import { TrackRunning } from "./screens/TrackRunning";
+import { StoreProvider } from "./store";
 
-// Only the Track screen exists so far.
+// Which address shows which screen.
 export default function App() {
-  return <TrackScreen />;
+  return (
+    <StoreProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Main />} />
+          <Route path="/track" element={<TrackGoal />} />
+          <Route path="/track/running" element={<TrackRunning />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </StoreProvider>
+  );
 }
