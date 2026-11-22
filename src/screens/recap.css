@@ -1,0 +1,84 @@
+/* Recap (design/Recap.html) */
+.wl-recap-main {
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  overflow: auto;
+}
+.wl-recap-when { font-size: var(--text-sm); color: var(--color-text-tertiary); }
+.wl-recap-title { margin-top: 6px; line-height: 1.15; }
+.wl-recap-chips { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.wl-chip {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+}
+.wl-recap-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--color-divider);
+}
+.wl-recap-stats > div { padding: 18px 0 18px 20px; border-left: 1px solid var(--color-divider); }
+.wl-recap-stats > div:first-child { padding-left: 0; border-left: 0; }
+.wl-recap-output {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-md);
+  line-height: 1.55;
+  max-width: 720px;
+}
+.wl-recap-week { display: flex; flex-direction: column; gap: 12px; }
+.wl-recap-week-head,
+.wl-recap-cal-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+.wl-recap-week-head span:first-child,
+.wl-recap-cal-head span:first-child { font-weight: 500; }
+.wl-recap-week-head span:last-child,
+.wl-recap-cal-head span:last-child { color: var(--color-text-tertiary); }
+
+.wl-recap-side { padding: 40px 32px; gap: 28px; }
+.wl-achievements { display: flex; flex-direction: column; gap: 12px; }
+.wl-achievement { display: flex; align-items: center; gap: 14px; }
+.wl-achievement-badge {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--badge-hit-bg);
+  color: var(--badge-hit-fg);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wl-achievement-title { font-size: var(--text-md); font-weight: 500; }
+.wl-achievement-sub { font-size: var(--text-xs); color: var(--color-text-tertiary); margin-top: 1px; }
+
+.wl-recap-cal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--color-bg);
+  border-radius: 14px;
+  box-shadow: var(--shadow-outline);
+}
+.wl-today-ring-static { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 3.5px var(--heat-4); }
+
+.wl-recap-actions { margin-top: auto; display: flex; align-items: center; gap: 12px; }
+.wl-home-button { padding: 12px 26px; }
+.wl-open-log,
+.wl-open-log:hover {
+  padding: 12px 8px;
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
