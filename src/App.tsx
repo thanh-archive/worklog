@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { Finish } from "./screens/Finish";
+import { Log } from "./screens/Log";
 import { Main } from "./screens/Main";
 import { Recap } from "./screens/Recap";
 import { Saved } from "./screens/Saved";
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/saved" element={<Saved />} />
           <Route path="/recap/:id" element={<Recap />} />
           <Route path="/surprise" element={<Surprise />} />
+          <Route path="/log" element={<Log />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
