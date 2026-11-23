@@ -1,44 +1,55 @@
-/* Sign in (no design file: built from the Track screens' blobs and type) */
-.wl-signin-page { align-items: center; justify-content: center; }
+/* Sign in (design/Sign-In.html): text and button in the bottom-left corner */
 .wl-signin {
-  position: relative; /* above the blobs */
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 0 var(--space-edge);
-  text-align: center;
+  justify-content: flex-end;
+  padding: 0 var(--space-page-x) 72px;
 }
-.wl-signin-title {
-  margin: 0;
-  font-size: var(--text-hero);
+.wl-signin-name {
+  font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
 }
 .wl-signin-line {
   margin: 0;
-  font-size: var(--text-lg);
-  color: var(--color-text-secondary);
-  letter-spacing: -0.01em;
+  max-width: 720px;
+  font-size: var(--text-hero);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
 }
-.wl-signin-button {
-  margin-top: 22px;
-  padding: 14px 30px;
+.wl-signin-actions {
+  display: flex;
+  align-items: center;
+  margin-top: 40px;
 }
-.wl-signin-button:disabled { cursor: default; opacity: 0.6; }
+.wl-signin-google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px 12px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-button-outline-bg);
+  border: 1px solid var(--color-button-outline-border);
+  box-shadow: var(--shadow-button-outline);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.wl-signin-google:hover {
+  background: var(--color-bg);
+  box-shadow: var(--shadow-button-outline-hover);
+}
+.wl-signin-google:focus-visible { outline-offset: 3px; }
+.wl-signin-google:disabled { cursor: default; }
 .wl-signin-error {
-  margin: 4px 0 0;
-  max-width: var(--width-reading);
+  margin: 14px 0 0;
+  max-width: 720px;
   font-size: var(--text-sm);
   color: var(--badge-missed-fg);
 }
-.wl-signin-footer {
-  position: absolute;
-  bottom: 28px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: var(--text-sm);
-}
-.wl-signin-footer a { color: var(--color-text-tertiary); }

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import { Blobs } from "../components/Blobs";
+import { GoogleLogo } from "../components/GoogleLogo";
 import { useAuth } from "../useAuth";
 import "./signin.css";
 
-// Shown instead of the app while signed out.
+// Shown instead of the app while signed out (design/Sign-In.html).
 export function SignIn() {
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -22,19 +22,21 @@ export function SignIn() {
   }
 
   return (
-    <div className="wl-page is-display wl-signin-page">
-      <Blobs />
-      <main className="wl-signin">
-        <h1 className="wl-signin-title">Worklog</h1>
-        <p className="wl-signin-line">A focus tracker for work and learning.</p>
-        <button type="button" className="wl-btn wl-btn-primary wl-signin-button" onClick={signIn} disabled={busy}>
-          {busy ? "Opening Google…" : "Sign in with Google"}
-        </button>
-        {error && <p className="wl-signin-error" role="alert">Couldn’t sign in: {error}</p>}
-      </main>
-      <footer className="wl-signin-footer">
-        <Link to="/privacy">Privacy</Link>
-      </footer>
+    <div className="wl-page is-display">
+      <Blobs palette={0} />
+      <div className="wl-page-content">
+        <main className="wl-signin">
+          <div className="wl-signin-name">Worklog</div>
+          <h1 className="wl-signin-line">A focus tracker for work and learning.</h1>
+          <div className="wl-signin-actions">
+            <button type="button" className="wl-signin-google" onClick={signIn} disabled={busy} aria-busy={busy}>
+              <GoogleLogo />
+              Continue with Google
+            </button>
+          </div>
+          {error && <p className="wl-signin-error" role="alert">Couldn’t sign in: {error}</p>}
+        </main>
+      </div>
     </div>
   );
 }
