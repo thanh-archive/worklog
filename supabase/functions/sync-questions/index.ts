@@ -74,11 +74,16 @@ Deno.serve(async (req) => {
 // The last sync for Settings: the last successful one, and the newest run
 // if it failed or stopped.
 async function status(admin: SupabaseClient) {
-  const [{ data: ok }, { data: latest }] = await Promise.all([
+  const [{ data: ok, error: e1 }, { data: latest, error: e2 }] = await Promise.all([
     admin.from("sync_runs").select("finished_at, added, updated, archived")
       .in("status", ["ok", "no_change"]).order("finished_at", { ascending: false }).limit(1),
     admin.from("sync_runs").select("finished_at, status, error").order("finished_at", { ascending: false }).limit(1),
   ]);
+  if (e1 || e2) {
+    // Only the admin gets here, so show the database's own words.
+    const message = `Couldn't read the sync log: ${(e1 ?? e2)!.message}`;
+    return { lastSync: null, problem: { finished_at: new Date().toISOString(), status: "failed", error: message } };
+  }
   const problem = latest?.[0] && (latest[0].status === "failed" || latest[0].status === "stopped_big_change") ? latest[0] : null;
   return { lastSync: ok?.[0] ?? null, problem };
 }
@@ -90,9 +95,13 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
     if (last?.[0] && Date.now() - Date.parse(last[0].finished_at) < SYNC_NOW_COOLDOWN_MS) return { status: "too_soon" };
   }
 
+  // Only the admin (Sync now) and the scheduler see these answers, so
+  // errors carry the database's own message instead of a generic line.
   let fileHash: string | null = null;
-  const log = async (status: "no_change" | "failed", message?: string) => {
-    await admin.from("sync_runs").insert({ user_id: userId, status, file_hash: fileHash, error: message ?? null });
+  const log = async (status: "no_change" | "failed", message?: string): Promise<string | null> => {
+    const { error } = await admin.from("sync_runs").insert({ user_id: userId, status, file_hash: fileHash, error: message ?? null });
+    if (error) console.error("couldn't log the sync run:", error.message);
+    return error ? `The run couldn't be logged: ${error.message}` : null;
   };
 
   try {
@@ -107,17 +116,19 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
 
     // 2. Unchanged since the last successful sync? Stop here.
     fileHash = await fingerprint(note);
-    const { data: lastOk } = await admin
+    const { data: lastOk, error: lError } = await admin
       .from("sync_runs").select("file_hash").in("status", ["ok", "no_change"])
       .order("finished_at", { ascending: false }).limit(1);
+    if (lError) throw new Error(`Couldn't read the sync log: ${lError.message}`);
     if (lastOk?.[0]?.file_hash === fileHash) {
-      await log("no_change");
+      const logProblem = await log("no_change");
+      if (logProblem) return { status: "failed", message: logProblem };
       return { status: "no_change" };
     }
 
     // 3. Ask the AI what changed.
     const { data: rows, error: qError } = await admin.from("questions").select("id, text, topic").is("archived_at", null);
-    if (qError) throw new Error("Couldn't read the current questions.");
+    if (qError) throw new Error(`Couldn't read the current questions: ${qError.message}`);
     const live = (rows ?? []) as LiveQuestion[];
     const items = await askClaude(stripLinks(note), live);
 
@@ -131,7 +142,7 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
       p_archives: plan.archives,
       p_user_id: userId,
     });
-    if (aError) throw new Error("Couldn't save the changes.");
+    if (aError) throw new Error(`Couldn't save the changes: ${aError.message}`);
     if (applied.status === "stopped_big_change") {
       return {
         status: "stopped_big_change",
@@ -142,8 +153,8 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
     console.error("sync failed:", message);
-    await log("failed", message);
-    return { status: "failed", message };
+    const logProblem = await log("failed", message);
+    return { status: "failed", message: logProblem ? `${message} ${logProblem}` : message };
   }
 }
 

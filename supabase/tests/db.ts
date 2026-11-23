@@ -2,7 +2,8 @@
 // migration applied, except the schedule_* ones (PGlite has no pg_cron or
 // pg_net). Supabase's own parts are stood in for:
 //   - auth.users and auth.uid() (who's signed in)
-//   - the anon, authenticated and service_role roles
+//   - the anon, authenticated and service_role roles (with no table
+//     permissions unless a migration grants them, as on the live project)
 //   - vault.decrypted_secrets (a plain table here)
 //   - net.http_post (records each call in net.calls instead of sending it)
 import { PGlite } from "@electric-sql/pglite";
@@ -14,7 +15,7 @@ const MIGRATIONS = join(import.meta.dirname, "..", "migrations");
 export async function freshDb(): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(`
-    create role anon; create role authenticated; create role service_role;
+    create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
     create function auth.uid() returns uuid language sql stable
