@@ -67,6 +67,85 @@ describe("no deletes", () => {
   });
 });
 
+describe("an unchanged line keeps its clean text", () => {
+  const note = "## VC\n- whats a moat?? my dad says its about brands\n## Finance\n- index funds how\n";
+  const live: LiveQuestion[] = [
+    { id: "q1", text: "What is an economic moat?", topic: "Venture Capital" },
+    { id: "q2", text: "How do index funds work?", topic: "Finance" },
+  ];
+  // What the sync remembers after the first run of that note.
+  const known: KnownLine[] = [
+    { source_key: "- whats a moat?? my dad says its about brands", source_text: "- whats a moat?? my dad says its about brands", source_heading: "VC", question_id: "q1" },
+    { source_key: "- index funds how", source_text: "- index funds how", source_heading: "Finance", question_id: "q2" },
+  ];
+
+  it("the same note again: nothing goes to the AI and nothing changes", () => {
+    const split = splitLines(parseNote(note), known, live);
+    expect(split.fresh).toEqual([]);
+    expect(split.headingsToClean).toEqual([]);
+    const plan = buildPlan(split, { headings: [], lines: [] }, newId);
+    expect(plan).toMatchObject({ added: [], updates: [], archives: [], lines: [], removedKeys: [], retryLater: 0 });
+  });
+
+  it("only the edited line goes to the AI; the other keeps its text", () => {
+    const edited = note.replace("index funds how", "index funds: how do they work");
+    const split = splitLines(parseNote(edited), known, live);
+    expect(split.fresh.map((l) => l.source)).toEqual(["- index funds: how do they work"]);
+    expect(split.unchanged.map((u) => u.known.question_id)).toEqual(["q1"]);
+  });
+
+  it("the AI can't change an unchanged line, even if its answer tries", () => {
+    const edited = note.replace("index funds how", "index funds: how do they work");
+    const split = splitLines(parseNote(edited), known, live);
+    const plan = buildPlan(split, {
+      headings: [],
+      lines: [
+        line(0, "question", { text: "How do index funds work?", question_id: "q2" }),
+        // Answers for lines it wasn't given, or for q1, are ignored.
+        line(1, "question", { text: "Rewritten moat question?", question_id: "q1" }),
+        line(5, "skip"),
+      ],
+    }, newId);
+    expect(plan.updates.find((u) => u.id === "q1")).toBeUndefined();
+    expect(plan.lines.some((l) => l.question_id === "q1")).toBe(false);
+  });
+
+  it("a spacing-only change counts as unchanged: the text stays, the source line is updated", () => {
+    const spaced = note.replace("- index funds how", "-   index funds   how  ");
+    const split = splitLines(parseNote(spaced), known, live);
+    expect(split.fresh).toEqual([]);
+    const plan = buildPlan(split, { headings: [], lines: [] }, newId);
+    expect(plan.updates).toEqual([]);
+    expect(plan.lines).toEqual([{ source_key: "- index funds how", source_text: "-   index funds   how", source_heading: "Finance", question_id: "q2" }]);
+  });
+
+  it("a line moved under another heading keeps its text; only the topic follows", () => {
+    const moved = "## VC\n- whats a moat?? my dad says its about brands\n## Investing\n- index funds how\n";
+    const split = splitLines(parseNote(moved), known, live);
+    expect(split.fresh).toEqual([]);
+    expect(split.headingsToClean).toEqual(["Investing"]);
+    const plan = buildPlan(split, { headings: [{ heading: "Investing", topic: "Investing" }], lines: [] }, newId);
+    expect(plan.updates).toEqual([{ id: "q2", text: "How do index funds work?", topic: "Investing", source_text: "- index funds how" }]);
+  });
+
+  it("a one-letter edit is an edit: it goes to the AI", () => {
+    const typo = note.replace("index funds how", "index fund how");
+    expect(splitLines(parseNote(typo), known, live).fresh.map((l) => l.source)).toEqual(["- index fund how"]);
+  });
+
+  it("first sync, then the same note: the second sync sends nothing", () => {
+    const first = splitLines(parseNote(note), [], []);
+    const plan = buildPlan(first, {
+      headings: [{ heading: "VC", topic: "Venture Capital" }, { heading: "Finance", topic: "Finance" }],
+      lines: [line(0, "question", { text: "What is an economic moat?" }), line(1, "question", { text: "How do index funds work?" })],
+    }, newId);
+    const nowLive = plan.added.map(({ id, text, topic }) => ({ id, text, topic }));
+    const second = splitLines(parseNote(note), plan.lines, nowLive);
+    expect(second.fresh).toEqual([]);
+    expect(buildPlan(second, { headings: [], lines: [] }, newId)).toMatchObject({ added: [], updates: [], archives: [] });
+  });
+});
+
 describe("new lines", () => {
   it("a clean question is added with its source line and the cleaned heading as topic", () => {
     const split = splitLines(parseNote("## [[VC stuff]]:\n- whats a moat??\n"), [], []);

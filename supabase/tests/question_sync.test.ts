@@ -181,6 +181,39 @@ describe("writes and logs", () => {
   });
 });
 
+describe("source lines", () => {
+  const line = (key: string, question_id: string | null) => ({ source_key: key, source_text: key, source_heading: "T", question_id });
+
+  it("a new question keeps its original line next to the clean text", async () => {
+    await apply({ adds: [{ id: q(1), text: "What is a moat?", topic: "VC", source_text: "- whats a moat??" }], lines: [line("- whats a moat??", q(1))] });
+    expect((await db.query("select text, source_text from public.questions")).rows).toEqual([{ text: "What is a moat?", source_text: "- whats a moat??" }]);
+    expect((await db.query("select source_key, question_id from public.question_lines")).rows).toEqual([{ source_key: "- whats a moat??", question_id: q(1) }]);
+  });
+
+  it("syncing the same lines again leaves the clean text alone", async () => {
+    await apply({ adds: [{ id: q(1), text: "What is a moat?", topic: "VC" }], lines: [line("- moat", q(1))] });
+    expect(await apply({ lines: [line("- moat", q(1))] })).toMatchObject({ status: "ok", added: 0, updated: 0, archived: 0 });
+    expect(await count("public.questions where text = 'What is a moat?'")).toBe(1);
+  });
+
+  it("skipped lines are remembered; removed lines are forgotten (the question isn't deleted)", async () => {
+    await seed(3); // so archiving one stays under the 30% stop
+    await apply({ adds: [{ id: q(10), text: "A?", topic: "T" }], lines: [line("- a", q(10)), line("- buy milk", null)] });
+    expect(await apply({ removedLines: ["- a"], archives: [q(10)] })).toMatchObject({ status: "ok", archived: 1 });
+    expect((await db.query("select source_key, question_id from public.question_lines")).rows).toEqual([{ source_key: "- buy milk", question_id: null }]);
+    expect(await count(`public.questions where id = '${q(10)}' and archived_at is not null`)).toBe(1);
+  });
+
+  it("a line pointing at a made-up question is remembered as skipped, not an error", async () => {
+    expect((await apply({ lines: [line("- x", q(77))] })).status).toBe("ok");
+    expect((await db.query("select question_id from public.question_lines")).rows).toEqual([{ question_id: null }]);
+  });
+
+  it("nobody but the server reads the remembered lines", async () => {
+    expect(await runAs(db, ANN, "select * from public.question_lines")).toMatch(/permission denied/);
+  });
+});
+
 describe("who can run what", () => {
   it("only the service role writes the list", async () => {
     const call = "select public.apply_question_sync('h', '[]', '[]', '{}', '[]', '{}')";
