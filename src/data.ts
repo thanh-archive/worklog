@@ -6,6 +6,7 @@
 // Shapes follow SPEC.md's data model, with times as milliseconds
 // (Date.now() style). Totals, streaks and hours are NOT here: SPEC.md says
 // they're always calculated from sessions (see src/lib/stats.ts).
+import { browserTimeZone } from "./lib/stats";
 import { supabase } from "./lib/supabase";
 
 export type Outcome = "hit" | "partly" | "missed";
@@ -88,13 +89,15 @@ type SessionRow = {
 };
 
 export type Loaded = AppData & {
+  timeZone: string; // from the users row; decides when a day starts
   openSessions: SessionRow[]; // ended_at still empty (a timer running)
 };
 
 // Everything the signed-in person can see. Row-level security limits every
 // query to their own rows, so no "where user_id = …" is needed.
 export async function loadData(): Promise<Loaded> {
-  const [projects, questions, sessions, syncRuns] = await Promise.all([
+  const [timeZone, projects, questions, sessions, syncRuns] = await Promise.all([
+    loadTimeZone(),
     readAll((a, b) => supabase.from("projects").select("id, name, created_at, finished_at").order("created_at", { ascending: false }).range(a, b)),
     readAll((a, b) => supabase.from("questions").select("id, text, topic, times_shown, last_shown_at, archived_at").order("created_at").range(a, b)),
     readAll<SessionRow>((a, b) =>
@@ -106,6 +109,7 @@ export async function loadData(): Promise<Loaded> {
   ]);
 
   return {
+    timeZone,
     projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: ms(p.created_at)!, finishedAt: ms(p.finished_at) })),
     questions: questions.map((q) => ({
       id: q.id, text: q.text, topic: q.topic, timesShown: q.times_shown,
@@ -117,6 +121,17 @@ export async function loadData(): Promise<Loaded> {
       ? { finishedAt: ms(syncRuns[0].finished_at)!, status: syncRuns[0].status, added: syncRuns[0].added, updated: syncRuns[0].updated, archived: syncRuns[0].archived }
       : null,
   };
+}
+
+// The users row's time zone. Empty means first sign-in: save the browser's.
+async function loadTimeZone(): Promise<string> {
+  const rows = check(await supabase.from("users").select("id, time_zone").limit(1));
+  const row = rows[0];
+  if (!row) throw new Error("Your account row is missing.");
+  if (row.time_zone) return row.time_zone;
+  const tz = browserTimeZone();
+  check(await supabase.from("users").update({ time_zone: tz }).eq("id", row.id).select("id"));
+  return tz;
 }
 
 function toSession(s: SessionRow): Session {

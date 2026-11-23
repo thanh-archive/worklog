@@ -3,6 +3,7 @@
 // src/fakeData.ts, kept in memory and reset on refresh.
 import { useEffect, useState, type ReactNode } from "react";
 import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type AppData, type Session } from "./data";
+import { browserTimeZone, setTimeZone } from "./lib/stats";
 import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer";
 import { useAuth } from "./useAuth";
 import { StoreContext, type DataMode, type Store } from "./useStore";
@@ -31,9 +32,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!key) return;
     let current = true;
-    (mode === "demo" ? loadDemo() : loadData())
+    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone() })) : loadData())
       .then((loaded) => {
         if (!current) return;
+        setTimeZone(loaded.timeZone); // SPEC.md: days start at midnight in this zone
         setData({ projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions, lastSync: loaded.lastSync });
         setLoadedFor(key);
       })

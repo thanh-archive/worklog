@@ -5,7 +5,7 @@ import { OutcomeBadge } from "../components/OutcomeBadge";
 import { WeekBars } from "../components/WeekBars";
 import type { Session } from "../data";
 import {
-  addDays, currentStreak, formatClock, formatHM, formatHours, formatLongDate, formatTimeRange,
+  addDays, currentStreak, formatClock, formatHM, formatHours, formatLongDate, formatMonth, formatTimeRange,
   lastStreakAtLeast, ordinal, sessionSeconds, sessionsBetween, sessionsOnDay, startOfDay, startOfWeek, totalSeconds,
 } from "../lib/stats";
 import { useSessionName, useStore } from "../useStore";
@@ -118,7 +118,7 @@ function achievements(session: Session, sessions: Session[], name: string, strea
   // 2. Streak, and "longest since …".
   if (streak > 0) {
     const since = lastStreakAtLeast(sessions, streak, now);
-    const sub = since ? `Your longest since ${new Date(since).toLocaleDateString("en-US", { month: "long" })}` : "Your longest yet";
+    const sub = since ? `Your longest since ${formatMonth(since)}` : "Your longest yet";
     list.push({ badge: String(streak), title: `${streak}-day streak`, sub });
   }
 

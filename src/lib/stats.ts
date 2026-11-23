@@ -4,31 +4,92 @@ import type { Session } from "../data";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// ---------------------------------------------------------------- days
+// ---------------------------------------------------------------- time zone
 
-// Midnight of the day `ms` falls on (the browser's time zone for now;
-// later the user's time_zone setting).
-export function startOfDay(ms: number): number {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+// SPEC.md: "A day starts at midnight in the user's time_zone." Every day
+// calculation and date format below uses this zone. The store sets it from
+// the users row once data loads; until then it's the browser's zone.
+let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+let partsFormat = makePartsFormat(zone);
+
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+export function setTimeZone(tz: string) {
+  try {
+    partsFormat = makePartsFormat(tz);
+    zone = tz;
+  } catch {
+    // Unknown zone name: keep the current one.
+  }
+}
+
+export function getTimeZone(): string {
+  return zone;
+}
+
+function makePartsFormat(tz: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23",
+    year: "numeric", month: "numeric", day: "numeric", weekday: "short",
+    hour: "numeric", minute: "numeric", second: "numeric",
+  });
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// The wall-clock date and time at `ms` in the user's zone.
+function wall(ms: number) {
+  const p: Record<string, string> = {};
+  for (const { type, value } of partsFormat.formatToParts(ms)) p[type] = value;
+  return {
+    y: +p.year, m: +p.month, d: +p.day, weekday: WEEKDAYS.indexOf(p.weekday),
+    h: +p.hour, min: +p.minute, s: +p.second,
+  };
+}
+
+// The moment (ms) when the user's zone shows y-m-d 00:00. Months and days
+// may overflow (day 32 = next month), like Date.UTC.
+function zonedMidnight(y: number, m: number, d: number): number {
+  const target = Date.UTC(y, m - 1, d);
+  const offsetAt = (ms: number) => {
+    const w = wall(ms);
+    return Date.UTC(w.y, w.m - 1, w.d, w.h, w.min, w.s) - Math.floor(ms / 1000) * 1000;
+  };
+  let t = target - offsetAt(target);
+  t = target - offsetAt(t); // second pass settles daylight-saving changes
+  return t;
+}
+
+// ---------------------------------------------------------------- days
+
+// Midnight of the day `ms` falls on, in the user's time zone.
+export function startOfDay(ms: number): number {
+  const w = wall(ms);
+  return zonedMidnight(w.y, w.m, w.d);
+}
+
+// Midnight `n` days after the day that starts at `dayStart`.
 export function addDays(dayStart: number, n: number): number {
-  const d = new Date(dayStart);
-  d.setDate(d.getDate() + n);
-  return d.getTime();
+  const w = wall(dayStart + 12 * 60 * 60 * 1000); // noon: safe on 23- and 25-hour days
+  return zonedMidnight(w.y, w.m, w.d + n);
 }
 
 export function dayKey(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  const w = wall(ms);
+  return `${w.y}-${w.m}-${w.d}`;
+}
+
+// Day of the month (1–31) in the user's zone.
+export function dayOfMonth(ms: number): number {
+  return wall(ms).d;
 }
 
 // Sunday that starts the week `ms` is in.
 export function startOfWeek(ms: number): number {
   const day = startOfDay(ms);
-  return addDays(day, -new Date(day).getDay());
+  return addDays(day, -wall(day + 12 * 60 * 60 * 1000).weekday);
 }
 
 // ---------------------------------------------------------------- sessions
@@ -133,8 +194,8 @@ export function calendarWeeks(now: number, weeks: number): CalendarDay[][] {
 // Month name above each column that holds the 1st of a month. The first
 // column also gets its month, unless a new month starts within 2 columns.
 export function monthLabels(columns: CalendarDay[][]): string[] {
-  const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short" });
-  const hasFirst = (col: CalendarDay[]) => col.find((d) => new Date(d.start).getDate() === 1);
+  const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", timeZone: zone });
+  const hasFirst = (col: CalendarDay[]) => col.find((d) => dayOfMonth(d.start + 12 * 60 * 60 * 1000) === 1);
   return columns.map((col, i) => {
     const first = hasFirst(col);
     if (first) return month(first.start);
@@ -184,7 +245,7 @@ export function formatHours(sec: number): string {
 
 // 9:12 AM
 export function formatTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone });
 }
 
 // 9:12 – 10:37 AM (or 11:40 AM – 12:20 PM)
@@ -197,7 +258,7 @@ export function formatTimeRange(start: number, end: number): string {
 
 // Thursday, November 19
 export function formatLongDate(ms: number): string {
-  return new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: zone });
 }
 
 // Today · Yesterday · Tuesday, November 17
@@ -220,7 +281,12 @@ export function formatAgo(ms: number, now: number): string {
   if (min < 1) return "just now";
   if (min < 60) return `${min} min ago`;
   if (min < 24 * 60) return `${Math.floor(min / 60)} h ago`;
-  return new Date(ms).toLocaleDateString("en-US", { weekday: "long" });
+  return new Date(ms).toLocaleDateString("en-US", { weekday: "long", timeZone: zone });
+}
+
+// November
+export function formatMonth(ms: number): string {
+  return new Date(ms).toLocaleDateString("en-US", { month: "long", timeZone: zone });
 }
 
 export { DAY_MS };
