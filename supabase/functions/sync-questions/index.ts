@@ -37,7 +37,7 @@ import { appJwt, installationToken, readFile } from "../_shared/github.ts";
 import { adminClient, CORS, env, json, sameSecret, signedInUser } from "../_shared/http.ts";
 import {
   buildPlan, fingerprint, parseNote, splitLines,
-  type AiHeading, type AiLine, type KnownLine, type LiveQuestion, type Split,
+  type AiLine, type KnownLine, type LiveQuestion, type Split,
 } from "./plan.ts";
 
 const MODEL = "claude-haiku-5-5";
@@ -142,9 +142,7 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
     if (qError) throw new Error(`Couldn't read the current questions: ${qError.message}`);
     if (kError) throw new Error(`Couldn't read the remembered lines: ${kError.message}`);
     const split = splitLines(parseNote(note), (knownRows ?? []) as KnownLine[], (rows ?? []) as LiveQuestion[]);
-    const ai = split.fresh.length || split.headingsToClean.length
-      ? await askClaude(split)
-      : { headings: [], lines: [] };
+    const ai = split.fresh.length ? await askClaude(split) : { lines: [] };
 
     // 4 + 5. Keep only safe changes, then write them (the database applies
     // the 30% stop and logs the run).
@@ -179,7 +177,6 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
 // Flat on purpose: every answer has the same fields, unused ones null.
 // buildPlan checks each one; nothing here is trusted as-is.
 const Answer = z.object({
-  headings: z.array(z.object({ heading: z.string(), topic: z.string() })),
   lines: z.array(
     z.object({
       n: z.number().int(),
@@ -195,7 +192,6 @@ const SYSTEM = `You turn lines from a person's Obsidian note into clean question
 
 You get:
 - <lines>: new or edited lines from the note, numbered, each with the heading it sits under
-- <headings>: section headings that need a clean topic name
 - <orphans>: existing questions whose original line is gone; a new line may be an edited version of one
 - <questions>: other existing questions, to spot duplicates
 
@@ -203,8 +199,6 @@ Answer for every numbered line, exactly once:
 - question: the line asks something worth exploring. Give the clean question as text. If the line is an edited version of an orphan, give that orphan's id as question_id; otherwise question_id is null.
 - duplicate: the line asks the same thing as an existing question (give its id as question_id) or as another numbered line (give that line's number as same_as_line).
 - skip: the line isn't a question to explore.
-
-For each heading in <headings>, give a clean topic name.
 
 How to write a clean question (other people will read it):
 - One clear question that makes sense on its own, ending with a question mark. Under 20 words.
@@ -216,17 +210,15 @@ How to write a clean question (other people will read it):
 - Merge near-duplicates: if two lines (even under different headings) ask essentially the same thing, make one a question and mark the other a duplicate of it. Same for a line that repeats an existing question.
 - Skip to-dos, reminders, notes and anything that isn't a question to explore (e.g. "buy the book", "email Sam", "read later").
 
-How to write a topic: the heading's subject in plain words, 1 to 4 words, title case, without symbols, links or emoji (e.g. "## 💰 money stuff:" → "Money").
 
 Unused fields are null.`;
 
-async function askClaude(split: Split): Promise<{ headings: AiHeading[]; lines: AiLine[] }> {
+async function askClaude(split: Split): Promise<{ lines: AiLine[] }> {
   const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
   const lines = split.fresh.map((l, n) => ({ n, heading: l.heading, line: l.source }));
   const show = (qs: LiveQuestion[]) => qs.map((q) => ({ id: q.id, topic: q.topic, text: q.text }));
   const content = [
     `<lines>\n${JSON.stringify(lines)}\n</lines>`,
-    `<headings>\n${JSON.stringify(split.headingsToClean)}\n</headings>`,
     `<orphans>\n${JSON.stringify(show(split.orphans))}\n</orphans>`,
     `<questions>\n${JSON.stringify(show(split.others))}\n</questions>`,
   ].join("\n\n");
