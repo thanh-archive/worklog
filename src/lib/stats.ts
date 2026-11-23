@@ -215,6 +215,30 @@ export function weekBars(sessions: Session[], now: number) {
   });
 }
 
+// ---------------------------------------------------------------- Home stats
+
+// The four numbers on Home, worked out from raw sessions every time
+// (SPEC.md: never stored).
+// - window: the calendar's weeks, up to today
+// - daily average: window hours ÷ days, counted from the first day with a
+//   session in the window (so a new account isn't divided by 26 weeks)
+export function homeStats(sessions: Session[], now: number, weeks: number) {
+  const today = startOfDay(now);
+  const tomorrow = addDays(today, 1);
+  const windowStart = calendarWeeks(now, weeks)[0][0].start;
+  const inWindow = sessionsBetween(sessions, windowStart, tomorrow);
+  const windowSeconds = totalSeconds(inWindow);
+  const firstDay = inWindow.length ? startOfDay(Math.min(...inWindow.map((s) => s.startedAt))) : today;
+  let days = 0;
+  for (let d = firstDay; d < tomorrow; d = addDays(d, 1)) days++;
+  return {
+    windowSeconds,
+    streakDays: currentStreak(sessions, now),
+    weekSeconds: totalSeconds(sessionsBetween(sessions, startOfWeek(now), tomorrow)),
+    dailyAverageSeconds: windowSeconds / days,
+  };
+}
+
 // ---------------------------------------------------------------- formats
 
 const pad = (n: number) => String(n).padStart(2, "0");

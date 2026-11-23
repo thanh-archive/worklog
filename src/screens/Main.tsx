@@ -5,10 +5,7 @@ import { HeatCalendar } from "../components/HeatCalendar";
 import { DiceIcon } from "../components/DiceIcon";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
-import {
-  addDays, calendarWeeks, currentStreak, formatAgo, formatHours, formatLongDate,
-  sessionsBetween, startOfDay, startOfWeek, totalSeconds,
-} from "../lib/stats";
+import { formatAgo, formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./main.css";
 
@@ -21,13 +18,9 @@ export function Main() {
   const [newName, setNewName] = useState("");
   const [finishing, setFinishing] = useState<string | null>(null);
 
-  // Stats
-  const today = startOfDay(now);
-  const windowStart = calendarWeeks(now, WEEKS)[0][0].start;
-  const sixMonths = totalSeconds(sessionsBetween(sessions, windowStart, addDays(today, 1)));
-  const daysInWindow = Math.round((today - windowStart) / 86_400_000) + 1;
-  const streak = currentStreak(sessions, now);
-  const week = totalSeconds(sessionsBetween(sessions, startOfWeek(now), addDays(today, 1)));
+  // Stats, all worked out from raw sessions (src/lib/stats.ts)
+  const stats = homeStats(sessions, now, WEEKS);
+  const streak = stats.streakDays;
 
   // Projects
   const full = activeProjects.length >= MAX_ACTIVE_PROJECTS;
@@ -62,10 +55,10 @@ export function Main() {
           <h1 className="wl-h1 wl-home-date">{formatLongDate(now)}</h1>
           <HeatCalendar sessions={sessions} now={now} weeks={WEEKS} cell={24} gap={4} radius={6} showMonths showLegend />
           <div className="wl-home-stats">
-            <div><div className="wl-label">Last 6 months</div><div className="wl-stat-value">{formatHours(sixMonths)}</div></div>
+            <div><div className="wl-label">Last 6 months</div><div className="wl-stat-value">{formatHours(stats.windowSeconds)}</div></div>
             <div><div className="wl-label">Current streak</div><div className="wl-stat-value">{streak} {streak === 1 ? "day" : "days"}</div></div>
-            <div><div className="wl-label">This week</div><div className="wl-stat-value">{formatHours(week)}</div></div>
-            <div><div className="wl-label">Daily average</div><div className="wl-stat-value">{formatHours(sixMonths / daysInWindow)}</div></div>
+            <div><div className="wl-label">This week</div><div className="wl-stat-value">{formatHours(stats.weekSeconds)}</div></div>
+            <div><div className="wl-label">Daily average</div><div className="wl-stat-value">{formatHours(stats.dailyAverageSeconds)}</div></div>
           </div>
           <WeekBars sessions={sessions} now={now} height={90} maxBar={82} />
         </div>
