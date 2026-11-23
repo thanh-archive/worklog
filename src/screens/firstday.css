@@ -1,6 +1,6 @@
 /* First day (design/First-Day.html) */
 .wl-first-main {
-  padding: 44px 48px;
+  padding: 44px var(--space-edge);
   display: flex;
   flex-direction: column;
   gap: 36px;
@@ -14,7 +14,7 @@
 }
 .wl-stat-value.is-empty { color: var(--color-text-tertiary); }
 
-.wl-first-side { padding: 40px 32px; gap: 22px; overflow: auto; }
+.wl-first-side { padding: 40px var(--space-edge); gap: 22px; overflow: auto; }
 .wl-first-hint { font-size: var(--text-sm); color: var(--color-text-tertiary); margin-top: 4px; }
 .wl-steps {
   list-style: none;

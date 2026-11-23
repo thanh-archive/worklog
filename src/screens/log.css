@@ -1,6 +1,6 @@
 /* Log (design/Log.html) */
 .wl-log-main {
-  padding: 36px 48px 24px;
+  padding: 36px var(--space-edge) 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -76,7 +76,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.wl-log-side { padding: 36px 32px; gap: 22px; }
+.wl-log-side { padding: 36px var(--space-edge); gap: 22px; }
 .wl-log-detail-date { font-size: var(--text-sm); color: var(--color-text-tertiary); }
 .wl-log-detail-name { margin-top: 4px; }
 .wl-log-detail-time { display: flex; align-items: baseline; gap: 14px; }

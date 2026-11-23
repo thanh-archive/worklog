@@ -1,6 +1,6 @@
 /* Recap (design/Recap.html) */
 .wl-recap-main {
-  padding: 40px 48px;
+  padding: 40px var(--space-edge);
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -44,7 +44,7 @@
 .wl-recap-week-head span:last-child,
 .wl-recap-cal-head span:last-child { color: var(--color-text-tertiary); }
 
-.wl-recap-side { padding: 40px 32px; gap: 28px; }
+.wl-recap-side { padding: 40px var(--space-edge); gap: 28px; }
 .wl-achievements { display: flex; flex-direction: column; gap: 12px; }
 .wl-achievement { display: flex; align-items: center; gap: 14px; }
 .wl-achievement-badge {

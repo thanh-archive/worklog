@@ -89,7 +89,8 @@
   /* Spacing */
   --space-page-x: 64px;
   --space-header-y: 20px;
-  --space-header-x: 40px;
+  /* Left and right padding of the header and both columns. One value, so their edges line up. */
+  --space-edge: 40px;
 
   /* Radii */
   --radius-pill: 999px;

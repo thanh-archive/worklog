@@ -1,6 +1,6 @@
 /* Home (design/Main.html) */
 .wl-home-main {
-  padding: 44px 48px;
+  padding: 44px var(--space-edge);
   display: flex;
   flex-direction: column;
   gap: 36px;
@@ -13,7 +13,7 @@
 }
 
 .wl-home-side {
-  padding: 36px 32px;
+  padding: 36px var(--space-edge);
   gap: 20px;
   overflow: hidden;
 }
