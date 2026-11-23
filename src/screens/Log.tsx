@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { OutcomeBadge } from "../components/OutcomeBadge";
-import type { Session } from "../data";
+import type { Outcome, Project, Session } from "../data";
+import type { SessionEdit } from "../lib/sessionEdit";
 import {
-  addDays, formatClock, formatDayHeading, formatHM, formatLongDate, formatTimeRange,
-  sessionSeconds, sessionsBetween, startOfDay, startOfWeek, totalSeconds,
+  addDays, formatClock, formatDayHeading, formatHM, formatLongDate, formatTimeRange, fromLocalInput,
+  sessionSeconds, sessionsBetween, startOfDay, startOfWeek, toLocalInput, totalSeconds,
 } from "../lib/stats";
 import { useNow, useSessionName, useStore } from "../useStore";
 import "./log.css";
@@ -14,13 +15,22 @@ const EXPLORE = "explore";
 
 // Every session, newest day first. /log?session=s12 opens with that one selected.
 export function Log() {
-  const { sessions, projects } = useStore();
+  const { sessions, projects, editSession, deleteSession, undoDelete } = useStore();
   const nameOf = useSessionName();
   const now = useNow(60_000);
   const [params] = useSearchParams();
   const [filter, setFilter] = useState<string>("all"); // "all", a project id, or "explore"
   const [selectedId, setSelectedId] = useState<string | null>(params.get("session"));
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<Session | null>(null); // shown in the Undo bar
   const selectedRow = useRef<HTMLButtonElement>(null);
+
+  // The Undo bar stays for 6 seconds.
+  useEffect(() => {
+    if (!deleted) return;
+    const t = setTimeout(() => setDeleted(null), 6000);
+    return () => clearTimeout(t);
+  }, [deleted]);
 
   // Coming from "Open in log": scroll the chosen session into view once.
   useEffect(() => {
@@ -54,6 +64,23 @@ export function Log() {
   // Detail panel: the selected session, or the newest one in view.
   const ordered = [...days.values()].flat();
   const detail = ordered.find((s) => s.id === selectedId) ?? ordered[0];
+
+  function remove(s: Session) {
+    const i = ordered.findIndex((x) => x.id === s.id);
+    const next = ordered[i + 1] ?? ordered[i - 1];
+    const gone = deleteSession(s.id);
+    if (!gone) return;
+    setEditingId(null);
+    setSelectedId(next?.id ?? null);
+    setDeleted(gone);
+  }
+
+  function undo() {
+    if (!deleted) return;
+    undoDelete(deleted);
+    setSelectedId(deleted.id);
+    setDeleted(null);
+  }
 
   return (
     <div className="wl-page">
@@ -109,7 +136,20 @@ export function Log() {
         </div>
 
         <div className="wl-side wl-log-side">
-          {detail && (
+          {detail && editingId === detail.id ? (
+            <EditPanel
+              key={detail.id}
+              session={detail}
+              name={nameOf(detail)}
+              projects={projects}
+              onCancel={() => setEditingId(null)}
+              onSave={(edit) => {
+                const problem = editSession(detail.id, edit);
+                if (!problem) setEditingId(null);
+                return problem;
+              }}
+            />
+          ) : detail && (
             <>
               <div>
                 <div className="wl-log-detail-date">{formatLongDate(detail.startedAt)}</div>
@@ -130,15 +170,125 @@ export function Log() {
                 <span className="wl-label">Output</span>
                 <div className="wl-log-detail-output">{detail.output ?? "—"}</div>
               </div>
-              {/* Editing and deleting need saving, which isn't built yet. */}
               <div className="wl-log-detail-actions">
-                <button type="button" className="wl-log-edit" disabled title="Not built yet">Edit</button>
-                <button type="button" className="wl-log-delete" disabled title="Not built yet">Delete</button>
+                <button type="button" className="wl-log-edit" onClick={() => setEditingId(detail.id)}>Edit</button>
+                <button type="button" className="wl-log-delete" onClick={() => remove(detail)}>Delete</button>
               </div>
             </>
           )}
         </div>
       </div>
+      {deleted && (
+        <div className="wl-undo-bar" role="status">
+          <span>Session deleted</span>
+          <button type="button" onClick={undo}>Undo</button>
+        </div>
+      )}
     </div>
+  );
+}
+
+const OUTCOMES: { id: Outcome; label: string }[] = [
+  { id: "hit", label: "Hit" },
+  { id: "partly", label: "Partly" },
+  { id: "missed", label: "Missed" },
+];
+
+const EXPLORE_OPTION = "explore";
+
+// The detail panel in edit mode. Times are shown and read in your time zone.
+function EditPanel({ session, name, projects, onSave, onCancel }: {
+  session: Session;
+  name: string;
+  projects: Project[];
+  onSave: (edit: SessionEdit) => string | null;
+  onCancel: () => void;
+}) {
+  const [goal, setGoal] = useState(session.goal ?? "");
+  const [output, setOutput] = useState(session.output ?? "");
+  const [outcome, setOutcome] = useState<Outcome | null>(session.outcome);
+  const [project, setProject] = useState(session.projectId ?? EXPLORE_OPTION);
+  const [start, setStart] = useState(toLocalInput(session.startedAt));
+  const [end, setEnd] = useState(toLocalInput(session.endedAt));
+  const [problem, setProblem] = useState<string | null>(null);
+
+  // Active projects first; a finished project stays if it's this session's.
+  const options = projects.filter((p) => p.finishedAt === null || p.id === session.projectId);
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    const startedAt = fromLocalInput(start);
+    const endedAt = fromLocalInput(end);
+    if (startedAt === null || endedAt === null) {
+      setProblem("Enter a start and an end time.");
+      return;
+    }
+    setProblem(onSave({
+      goal, output, outcome, startedAt, endedAt,
+      projectId: project === EXPLORE_OPTION ? null : project,
+    }));
+  }
+
+  return (
+    <form className="wl-log-edit-form" onSubmit={save}>
+      <div>
+        <div className="wl-log-detail-date">Edit session</div>
+        <div className="wl-h2 wl-log-detail-name">{name}</div>
+      </div>
+
+      <label className="wl-log-field">
+        <span className="wl-label">Project</span>
+        <select className="wl-log-input" value={project} onChange={(e) => setProject(e.target.value)}>
+          {session.questionId && <option value={EXPLORE_OPTION}>Explore</option>}
+          {options.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>
+
+      <label className="wl-log-field">
+        <span className="wl-label">Goal</span>
+        <textarea className="wl-log-input" rows={2} value={goal} onChange={(e) => setGoal(e.target.value)} />
+      </label>
+
+      <fieldset className="wl-log-field wl-log-outcome">
+        <legend className="wl-label">Outcome</legend>
+        <div className="wl-log-segments">
+          {OUTCOMES.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={outcome === o.id}
+              onClick={() => setOutcome(outcome === o.id ? null : o.id)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="wl-log-field">
+        <span className="wl-label">Output</span>
+        <textarea className="wl-log-input" rows={4} value={output} onChange={(e) => setOutput(e.target.value)} />
+      </label>
+
+      <div className="wl-log-times">
+        <label className="wl-log-field">
+          <span className="wl-label">Start</span>
+          <input className="wl-log-input" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required />
+        </label>
+        <label className="wl-log-field">
+          <span className="wl-label">End</span>
+          <input className="wl-log-input" type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} required />
+        </label>
+      </div>
+      {(start !== toLocalInput(session.startedAt) || end !== toLocalInput(session.endedAt)) && session.pausedSeconds > 0 && (
+        <div className="wl-log-note">Changing the times sets paused time to 0.</div>
+      )}
+      {problem && <div className="wl-log-problem" role="alert">{problem}</div>}
+
+      <div className="wl-log-detail-actions">
+        <button type="submit" className="wl-log-save">Save</button>
+        <button type="button" className="wl-log-delete" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   );
 }

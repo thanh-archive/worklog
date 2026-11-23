@@ -109,6 +109,7 @@ export async function loadData(): Promise<Loaded> {
     readAll<SessionRow>((a, b) =>
       supabase.from("sessions")
         .select("id, project_id, question_id, goal, started_at, ended_at, paused_at, paused_seconds, outcome, output, end_reason")
+        .is("deleted_at", null) // deleted sessions count nowhere
         .order("started_at").range(a, b),
     ),
   ]);
@@ -343,4 +344,32 @@ export function calendarFeedUrl(token: string): string {
 export function googleSubscribeUrl(feedUrl: string): string {
   const webcal = feedUrl.replace(/^https?:/, "webcal:");
   return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+}
+
+// ---------------------------------------------------------------- log edits
+
+// Log → Edit → Save. The database checks the same rules again (end after
+// start, not in the future; paused time resets when start or end changes;
+// a running or deleted session can't be edited).
+export async function updateSession(s: Session) {
+  const rows = check(await supabase.from("sessions").update({
+    goal: s.goal,
+    output: s.output,
+    outcome: s.outcome,
+    project_id: s.projectId,
+    question_id: s.questionId,
+    started_at: iso(s.startedAt),
+    ended_at: iso(s.endedAt),
+    paused_seconds: s.pausedSeconds,
+  }).eq("id", s.id).not("ended_at", "is", null).is("deleted_at", null).select("id"));
+  if (!rows.length) throw new Error("That session can’t be edited.");
+}
+
+// Log → Delete marks it deleted (Undo clears the mark). A daily job removes
+// sessions deleted more than 30 days ago.
+export async function setSessionDeleted(id: string, deleted: boolean) {
+  const rows = check(await supabase.from("sessions")
+    .update({ deleted_at: deleted ? new Date().toISOString() : null })
+    .eq("id", id).not("ended_at", "is", null).select("id"));
+  if (!rows.length) throw new Error("That session can’t be deleted.");
 }

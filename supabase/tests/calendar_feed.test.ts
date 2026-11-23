@@ -99,7 +99,7 @@ describe("only the owner's finished sessions", () => {
   });
 
   it("a feed with no finished sessions is empty, not missing", async () => {
-    await db.exec(`update public.sessions set ended_at = null, end_reason = null where user_id = '${BO}'`);
+    await db.exec(`delete from public.sessions where user_id = '${BO}'`);
     const [bo] = await myFeed(BO, true);
     expect(await feed(bo.token)).toEqual([]);
   });

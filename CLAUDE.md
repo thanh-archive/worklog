@@ -88,7 +88,14 @@ The user is learning. Explain each command in one plain line before running it.
   in dev). Tokens live in `calendar_feeds`, made/replaced only by SQL
   functions; `calendar_feed_sessions(token)` (service role) returns only
   the owner's finished sessions. The file is built by `calendar-feed/ics.ts`.
-- Not built: Log Edit/Delete.
+- Log edit/delete: rules in `src/lib/sessionEdit.ts` (tested) and again
+  in the database (`check_session_update`): running sessions can't be
+  edited or deleted; end after start, not in the future; changing times
+  resets paused time. Delete sets `deleted_at` (Undo clears it, 6 s);
+  every read skips deleted sessions; `purge_deleted_sessions()` runs daily
+  and removes them after 30 days.
+- Time fields: `toLocalInput` / `fromLocalInput` in stats.ts use the
+  user's time zone, never the browser's.
 
 ## Commands
 

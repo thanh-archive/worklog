@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as db from "./data";
 import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type Account, type AppData, type Session } from "./data";
+import { applyEdit, checkTimes, withSession, withoutSession } from "./lib/sessionEdit";
 import { browserTimeZone, setTimeZone } from "./lib/stats";
 import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer";
 import { useAuth } from "./useAuth";
@@ -220,6 +221,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLastSavedId(null);
     },
     lastSavedId,
+
+    editSession: (id, edit) => {
+      const session = data.sessions.find((x) => x.id === id);
+      if (!session) return "That session can’t be edited.";
+      const problem = checkTimes(edit.startedAt, edit.endedAt, Date.now());
+      if (problem) return problem;
+      const next = applyEdit(session, edit);
+      setData((d) => ({ ...d, sessions: withSession(d.sessions, next) }));
+      persist(() => db.updateSession(next));
+      return null;
+    },
+    deleteSession: (id) => {
+      const session = data.sessions.find((x) => x.id === id);
+      if (!session) return null;
+      setData((d) => ({ ...d, sessions: withoutSession(d.sessions, id) }));
+      persist(() => db.setSessionDeleted(id, true));
+      return session;
+    },
+    undoDelete: (session) => {
+      setData((d) => ({ ...d, sessions: withSession(d.sessions, session) }));
+      persist(() => db.setSessionDeleted(session.id, false));
+    },
+
     endedAway,
     ackEndedAway: () => setEndedAway(null),
 

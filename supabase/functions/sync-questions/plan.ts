@@ -23,8 +23,7 @@ export type NoteLine = { key: string; source: string; heading: string };
 export type KnownLine = { source_key: string; source_text: string; source_heading: string; question_id: string | null };
 export type LiveQuestion = { id: string; text: string; topic: string };
 
-// What the AI is asked to return (src: index.ts).
-export type AiHeading = { heading: string; topic: string };
+// What the AI is asked to return (see index.ts).
 export type AiLine = {
   n: number; // which new line (see AiRequest.lines)
   action: "question" | "duplicate" | "skip";
@@ -54,6 +53,11 @@ export const lineKey = (line: string) => line.replace(/\s+/g, " ").trim();
 // Every line that could be a question, with the heading it sits under.
 // Skips headings, blank lines, front matter (--- … --- at the top), code
 // blocks and dividers. Exact repeats are kept once.
+//
+// Two kinds of heading:
+//   ## Finance            a Markdown heading
+//   [[Finance]]           a line that is only a [[link]] (not itself a
+//   - first question      bullet) with a bullet line right after it
 export function parseNote(note: string): NoteLine[] {
   const out: NoteLine[] = [];
   const seen = new Set<string>();
@@ -77,6 +81,10 @@ export function parseNote(note: string): NoteLine[] {
       heading = h[1].trim();
       continue;
     }
+    if (isLinkHeading(line, nextNonEmpty(rows, i))) {
+      heading = line;
+      continue;
+    }
     if (/^([-*_]\s*){3,}$/.test(line)) continue; // divider
     const key = lineKey(line);
     if (seen.has(key)) continue;
@@ -84,6 +92,24 @@ export function parseNote(note: string): NoteLine[] {
     out.push({ key, source: line, heading });
   }
   return out;
+}
+
+const BULLET = /^([-*+]|\d+[.)])\s+/;
+const LINK_ONLY = /^\[\[[^\]]+\]\]$/;
+
+function isLinkHeading(line: string, next: string | undefined): boolean {
+  return LINK_ONLY.test(line) && next !== undefined && BULLET.test(next);
+}
+
+function nextNonEmpty(rows: string[], i: number): string | undefined {
+  for (let j = i + 1; j < rows.length; j++) if (rows[j].trim()) return rows[j].trim();
+  return undefined;
+}
+
+// A question's topic: its section heading, tidied (no #, [[ ]], links,
+// symbols or trailing colon), or "General" when it has no heading.
+export function topicFor(heading: string): string {
+  return cleanTopic(heading) || "General";
 }
 
 // ------------------------------------------------------- 2. what's changed
@@ -94,7 +120,6 @@ export type Split = {
   removedKeys: string[]; // remembered lines no longer in the note
   orphans: LiveQuestion[]; // live questions no unchanged line points at
   others: LiveQuestion[]; // live questions some unchanged line points at
-  headingsToClean: string[]; // raw headings that need a clean topic
 };
 
 export function splitLines(lines: NoteLine[], known: KnownLine[], live: LiveQuestion[]): Split {
@@ -113,24 +138,17 @@ export function splitLines(lines: NoteLine[], known: KnownLine[], live: LiveQues
   const orphans = live.filter((q) => !kept.has(q.id));
   const others = live.filter((q) => kept.has(q.id));
 
-  const headings = new Set<string>();
-  for (const f of fresh) headings.add(f.heading);
-  for (const u of unchanged) if (u.heading !== u.known.source_heading && u.known.question_id) headings.add(u.heading);
-
-  return { unchanged, fresh, removedKeys, orphans, others, headingsToClean: [...headings] };
+  return { unchanged, fresh, removedKeys, orphans, others };
 }
 
 // ------------------------------------------------------------ 3. the plan
 
 export function buildPlan(
   split: Split,
-  ai: { headings: AiHeading[]; lines: AiLine[] },
+  ai: { lines: AiLine[] },
   newId: () => string = () => crypto.randomUUID(),
 ): Plan {
   const plan: Plan = { added: [], updates: [], archives: [], lines: [], removedKeys: split.removedKeys, retryLater: 0 };
-
-  const cleanTopics = new Map(ai.headings.map((h) => [h.heading, cleanTopic(h.topic)]));
-  const topicFor = (heading: string) => cleanTopics.get(heading) || cleanTopic(heading);
 
   const liveById = new Map([...split.orphans, ...split.others].map((q) => [q.id, q]));
   const orphanIds = new Set(split.orphans.map((q) => q.id));
@@ -139,8 +157,9 @@ export function buildPlan(
   const byText = new Map<string, string>(); // clean text (lower case) → question id
   for (const q of liveById.values()) byText.set(q.text.toLowerCase(), q.id);
 
-  // Unchanged lines keep their question and its clean text. If the line
-  // moved under another heading, only the topic follows it.
+  // Unchanged lines keep their question and its clean text. The topic
+  // always follows the line's current heading (no AI needed), so every
+  // sync keeps topics in line with the note.
   for (const u of split.unchanged) {
     const changedHeading = u.heading !== u.known.source_heading;
     const changedSource = u.source !== u.known.source_text;
@@ -148,7 +167,7 @@ export function buildPlan(
       plan.lines.push({ source_key: u.key, source_text: u.source, source_heading: u.heading, question_id: u.known.question_id });
     }
     const q = u.known.question_id ? liveById.get(u.known.question_id) : undefined;
-    if (q && changedHeading) {
+    if (q) {
       const topic = topicFor(u.heading);
       if (topic !== q.topic) updates.set(q.id, { id: q.id, text: q.text, topic, source_text: u.source });
     }
@@ -237,9 +256,16 @@ export function cleanText(text: string | null | undefined): string {
   return stripLinks(text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
 }
 
-// A heading as a topic: no "#", links, [[ ]] or trailing colon.
+// A heading as a topic: no "#", links, [[ ]], leading symbols/emoji or
+// trailing colon.
 export function cleanTopic(heading: string): string {
-  return stripLinks(heading).replace(/^#+\s*/, "").replace(/[:\s]+$/, "").replace(/\s+/g, " ").trim().slice(0, MAX_TOPIC);
+  return stripLinks(heading)
+    .replace(/^#+\s*/, "")
+    .replace(/^[^\p{L}\p{N}]+/u, "")
+    .replace(/[:\s]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_TOPIC);
 }
 
 //   [text](url) → text   ![alt](img) → (removed)   [[Page|Alias]] → Alias
@@ -259,7 +285,7 @@ export function stripLinks(text: string): string {
 // Hex SHA-256 of the note: the fingerprint that lets a sync stop early when
 // the note hasn't changed. The version tag makes the first sync after a
 // change to how questions are made run in full.
-export const SYNC_VERSION = "clean-v1";
+export const SYNC_VERSION = "clean-v2"; // v2: [[link]] headings, topics from headings
 export async function fingerprint(text: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SYNC_VERSION}\n${text}`));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");

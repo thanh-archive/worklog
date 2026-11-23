@@ -52,7 +52,12 @@ function wall(ms: number) {
 // The moment (ms) when the user's zone shows y-m-d 00:00. Months and days
 // may overflow (day 32 = next month), like Date.UTC.
 function zonedMidnight(y: number, m: number, d: number): number {
-  const target = Date.UTC(y, m - 1, d);
+  return zonedTime(y, m, d, 0, 0);
+}
+
+// The moment (ms) when the user's zone shows y-m-d h:min.
+function zonedTime(y: number, m: number, d: number, h: number, min: number): number {
+  const target = Date.UTC(y, m - 1, d, h, min);
   const offsetAt = (ms: number) => {
     const w = wall(ms);
     return Date.UTC(w.y, w.m - 1, w.d, w.h, w.min, w.s) - Math.floor(ms / 1000) * 1000;
@@ -60,6 +65,20 @@ function zonedMidnight(y: number, m: number, d: number): number {
   let t = target - offsetAt(target);
   t = target - offsetAt(t); // second pass settles daylight-saving changes
   return t;
+}
+
+// For <input type="datetime-local">, in the user's zone (not the browser's):
+// 1795400000000 ⇄ "2026-11-22T14:30".
+export function toLocalInput(ms: number): string {
+  const w = wall(ms);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${w.y}-${two(w.m)}-${two(w.d)}T${two(w.h)}:${two(w.min)}`;
+}
+
+export function fromLocalInput(value: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+  if (!m) return null;
+  return zonedTime(+m[1], +m[2], +m[3], +m[4], +m[5]);
 }
 
 // ---------------------------------------------------------------- days
