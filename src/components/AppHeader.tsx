@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useStore } from "../useStore";
+import { AccountMenu } from "./AccountMenu";
 
 type Props = {
   current: "home" | "track" | "log"; // which tab is highlighted
@@ -27,7 +28,10 @@ export function AppHeader({ current, glass = false, border = false, right }: Pro
           </Link>
         ))}
       </nav>
-      <div className="wl-header-right">{right}</div>
+      <div className="wl-header-right">
+        {right}
+        <AccountMenu />
+      </div>
     </div>
   );
 }

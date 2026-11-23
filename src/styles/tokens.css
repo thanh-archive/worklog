@@ -78,6 +78,7 @@
   --text-sm: 13px;
   --text-md: 15px;
   --text-lg: 20px;
+  --text-hero: 56px; /* the Worklog title on the sign-in screen */
   --text-timer: 200px;
   /* Goal text shrinks as it gets longer (see goalFontSize in GoalStep.tsx) */
   --goal-size-1: 64px;

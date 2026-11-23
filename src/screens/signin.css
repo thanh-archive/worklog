@@ -1,0 +1,44 @@
+/* Sign in (no design file: built from the Track screens' blobs and type) */
+.wl-signin-page { align-items: center; justify-content: center; }
+.wl-signin {
+  position: relative; /* above the blobs */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 0 var(--space-edge);
+  text-align: center;
+}
+.wl-signin-title {
+  margin: 0;
+  font-size: var(--text-hero);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.wl-signin-line {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+  letter-spacing: -0.01em;
+}
+.wl-signin-button {
+  margin-top: 22px;
+  padding: 14px 30px;
+}
+.wl-signin-button:disabled { cursor: default; opacity: 0.6; }
+.wl-signin-error {
+  margin: 4px 0 0;
+  max-width: var(--width-reading);
+  font-size: var(--text-sm);
+  color: var(--badge-missed-fg);
+}
+.wl-signin-footer {
+  position: absolute;
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+.wl-signin-footer a { color: var(--color-text-tertiary); }

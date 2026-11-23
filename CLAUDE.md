@@ -38,19 +38,24 @@ The user is learning. Explain each command in one plain line before running it.
   change, never edit one that's been pushed: add a new one). Every table has
   row-level security: people only see their own rows. The app doesn't talk
   to the database yet.
+- Sign-in: Google through Supabase Auth. One client in `src/lib/supabase.ts`
+  (settings in `.env.local`, see `.env.example`); `src/auth.tsx` +
+  `useAuth()` know who is signed in. Every route except `/privacy` sits
+  inside `<RequireSignIn>` in `src/App.tsx`.
 
 ## Status
 
 - Built (fake data): Home, First-Day, Track (goal + running), Finish, Saved,
   Recap, Surprise, Log. Routes are in `src/App.tsx`.
 - First-Day shows on Home while there are no sessions.
-- `/privacy` is public: it must stay visible when signed out. When sign-in
-  is added, keep this route outside the sign-in check.
+- `/privacy` is public: it must stay visible when signed out. Keep it
+  outside `<RequireSignIn>`.
 - Dev-only switch (bottom-left, `npm run dev` only) flips between
   "Has data" and "Empty".
 - Database: tables created on the Supabase project (users, projects,
   questions, sessions, sync_runs) by the first migration.
-- Not built: connecting the app to Supabase, Google sign-in, saving,
+- Google sign-in is built; screens still show fake data (not the database).
+- Not built: reading/writing real data, saving,
   Log Edit/Delete, Connect GitHub, question sync, the job that ends
   abandoned sessions.
 
