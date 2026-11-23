@@ -428,10 +428,12 @@ enabled = true
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
-# Both functions check who's calling themselves: a signed-in person's token
+# sync-questions checks who's calling itself: the admin's sign-in token
 # (checked with Supabase Auth), or, for the scheduler, SYNC_CRON_SECRET.
 [functions.sync-questions]
 verify_jwt = false
 
-[functions.github-connect]
+# The calendar feed has no sign-in (calendar apps can't sign in): the long
+# random token in the address is the key.
+[functions.calendar-feed]
 verify_jwt = false

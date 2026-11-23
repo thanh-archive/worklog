@@ -9,10 +9,7 @@ import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer"
 import { useAuth } from "./useAuth";
 import { StoreContext, type DataMode, type Store } from "./useStore";
 
-const EMPTY: AppData = { projects: [], sessions: [], questions: [], lastSync: null, syncProblem: null };
-
-// Demo mode's pretend settings (nothing is saved or sent).
-const DEMO_ACCOUNT: Account = { userId: "demo", githubConnected: true, githubRepo: "demo/vault", questionsPath: "Questions.md" };
+const EMPTY: AppData = { projects: [], sessions: [], questions: [] };
 
 // Demo data is only bundled into `npm run dev`; real builds leave it out.
 const loadDemo: () => Promise<AppData> = import.meta.env.DEV
@@ -98,14 +95,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!key) return;
     let current = true;
-    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone(), running: null, account: DEMO_ACCOUNT })) : loadData())
+    (mode === "demo"
+      ? loadDemo().then((d) => ({ ...d, running: null, account: { userId: "demo", timeZone: browserTimeZone() } as Account }))
+      : loadData())
       .then((loaded) => {
         if (!current) return;
-        setTimeZone(loaded.timeZone); // SPEC.md: days start at midnight in this zone
-        setData({
-          projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions,
-          lastSync: loaded.lastSync, syncProblem: loaded.syncProblem,
-        });
+        setTimeZone(loaded.account.timeZone); // SPEC.md: days start at midnight in this zone
+        setData({ projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions });
         setAccount(loaded.account);
         setRunning(loaded.running); // a timer still going comes back
         setLoadedFor(key);
@@ -229,24 +225,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     account,
     // These wait for the server and throw a readable message if it fails;
-    // Settings shows it next to the button.
-    saveGithubSettings: async (repo, path) => {
+    // Settings shows it next to the control.
+    saveTimeZone: async (timeZone) => {
       if (!account) return;
-      if (mode === "real") await db.saveGithubSettings(account.userId, repo, path);
-      setAccount({ ...account, githubRepo: repo, questionsPath: path });
-    },
-    connectGithub: async (installationId, code) => {
-      if (mode !== "real") throw new Error("Demo data: nothing is sent to GitHub.");
-      const result = await db.connectGithub(installationId, code);
-      setAccount((a) => (a ? { ...a, githubConnected: true } : a));
-      return result;
+      if (mode === "real") await db.saveTimeZone(account.userId, timeZone);
+      setTimeZone(timeZone); // every day, date and streak now uses it
+      setAccount({ ...account, timeZone });
     },
     syncNow: async () => {
       if (mode !== "real") return { status: "no_change" };
       const result = await db.syncNow();
-      setReloads((n) => n + 1); // new questions and the sync time show up
+      setReloads((n) => n + 1); // new questions show up
       return result;
     },
+    syncStatus: db.syncStatus, // the same function every time, so screens can fetch once
   };
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

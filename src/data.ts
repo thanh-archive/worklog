@@ -46,35 +46,16 @@ export type Session = {
 // timeout = no ping for 3 minutes, ended by the database.
 export type EndReason = "stopped" | "tab_closed" | "timeout";
 
-export type SyncRun = {
-  finishedAt: number;
-  status: "ok" | "no_change" | "stopped_big_change" | "failed";
-  added: number;
-  updated: number;
-  archived: number;
-};
-
-// A sync run newer than the last successful one that didn't go through.
-export type SyncProblem = {
-  finishedAt: number;
-  status: "stopped_big_change" | "failed";
-  error: string | null;
-};
-
 export type AppData = {
   projects: Project[];
   sessions: Session[];
-  questions: Question[];
-  lastSync: SyncRun | null; // the last successful sync (ok or no_change)
-  syncProblem: SyncProblem | null;
+  questions: Question[]; // the shared list, with *your* times shown
 };
 
-// GitHub settings from the users row.
+// From the users row.
 export type Account = {
   userId: string;
-  githubConnected: boolean; // github_installation_id is set
-  githubRepo: string | null; // "owner/name"
-  questionsPath: string;
+  timeZone: string;
 };
 
 export const MAX_ACTIVE_PROJECTS = 10;
@@ -111,67 +92,51 @@ type SessionRow = {
 };
 
 export type Loaded = AppData & {
-  timeZone: string; // from the users row; decides when a day starts
-  account: Account | null;
+  account: Account; // its time zone decides when a day starts
   running: RunningSession | null; // a session with no ended_at yet
 };
 
 // Everything the signed-in person can see. Row-level security limits every
 // query to their own rows, so no "where user_id = …" is needed.
 export async function loadData(): Promise<Loaded> {
-  const [{ timeZone, account }, projects, questions, sessions, lastOk, lastAny] = await Promise.all([
+  const [account, projects, questions, views, sessions] = await Promise.all([
     loadAccount(),
     readAll((a, b) => supabase.from("projects").select("id, name, created_at, finished_at").order("created_at", { ascending: false }).range(a, b)),
-    readAll((a, b) => supabase.from("questions").select("id, text, topic, times_shown, last_shown_at, archived_at").order("created_at").range(a, b)),
+    // The shared list (everyone sees the same questions)…
+    readAll((a, b) => supabase.from("questions").select("id, text, topic, archived_at").order("created_at").range(a, b)),
+    // …and how often *you* have been shown each one.
+    readAll((a, b) => supabase.from("question_views").select("question_id, times_shown, last_shown_at").range(a, b)),
     readAll<SessionRow>((a, b) =>
       supabase.from("sessions")
         .select("id, project_id, question_id, goal, started_at, ended_at, paused_at, paused_seconds, outcome, output, end_reason")
         .order("started_at").range(a, b),
     ),
-    supabase.from("sync_runs").select("finished_at, status, added, updated, archived")
-      .in("status", ["ok", "no_change"]).order("finished_at", { ascending: false }).limit(1).then(check),
-    supabase.from("sync_runs").select("finished_at, status, error")
-      .order("finished_at", { ascending: false }).limit(1).then(check),
   ]);
-  const ok = lastOk[0];
-  const latest = lastAny[0];
+  const seen = new Map(views.map((v) => [v.question_id, v]));
 
   return {
-    timeZone,
     account,
     projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: ms(p.created_at)!, finishedAt: ms(p.finished_at) })),
     questions: questions.map((q) => ({
-      id: q.id, text: q.text, topic: q.topic, timesShown: q.times_shown,
-      lastShownAt: ms(q.last_shown_at), archivedAt: ms(q.archived_at),
+      id: q.id, text: q.text, topic: q.topic,
+      timesShown: seen.get(q.id)?.times_shown ?? 0,
+      lastShownAt: ms(seen.get(q.id)?.last_shown_at ?? null),
+      archivedAt: ms(q.archived_at),
     })),
     sessions: sessions.filter((s) => s.ended_at !== null).map(toSession),
     running: toRunning(sessions.find((s) => s.ended_at === null)),
-    lastSync: ok
-      ? { finishedAt: ms(ok.finished_at)!, status: ok.status, added: ok.added, updated: ok.updated, archived: ok.archived }
-      : null,
-    syncProblem: latest && (latest.status === "failed" || latest.status === "stopped_big_change")
-      ? { finishedAt: ms(latest.finished_at)!, status: latest.status, error: latest.error }
-      : null,
   };
 }
 
-// The users row: time zone and GitHub settings. An empty time zone means
-// first sign-in: save the browser's.
-async function loadAccount(): Promise<{ timeZone: string; account: Account }> {
-  const rows = check(await supabase.from("users")
-    .select("id, time_zone, github_installation_id, github_repo, questions_path").limit(1));
+// The users row. An empty time zone means first sign-in: save the browser's.
+async function loadAccount(): Promise<Account> {
+  const rows = check(await supabase.from("users").select("id, time_zone").limit(1));
   const row = rows[0];
   if (!row) throw new Error("Your account row is missing.");
-  const account: Account = {
-    userId: row.id,
-    githubConnected: row.github_installation_id !== null,
-    githubRepo: row.github_repo,
-    questionsPath: row.questions_path,
-  };
-  if (row.time_zone) return { timeZone: row.time_zone, account };
+  if (row.time_zone) return { userId: row.id, timeZone: row.time_zone };
   const tz = browserTimeZone();
   check(await supabase.from("users").update({ time_zone: tz }).eq("id", row.id).select("id"));
-  return { timeZone: tz, account };
+  return { userId: row.id, timeZone: tz };
 }
 
 // A session still going (only one at a time, enforced by the database).
@@ -254,7 +219,8 @@ export async function deleteSession(id: string) {
 
 // ---------------------------------------------------------------- questions
 
-// Surprise me showed a question: +1 to times_shown, last_shown_at = now.
+// Surprise me showed a question: +1 to *your* times shown, last shown = now
+// (question_views; the shared questions list itself never changes here).
 // The database does the +1 itself, so two tabs can't lose a count.
 export async function markQuestionShown(id: string) {
   check(await supabase.rpc("mark_question_shown", { p_question_id: id }));
@@ -305,11 +271,6 @@ export function endSessionOnClose(id: string) {
 
 // ---------------------------------------------------------------- question sync
 
-// Settings → Save: which repo and file the sync reads.
-export async function saveGithubSettings(userId: string, repo: string | null, path: string) {
-  check(await supabase.from("users").update({ github_repo: repo, questions_path: path }).eq("id", userId).select("id"));
-}
-
 // The Edge Functions answer errors as JSON { error }. Turn that into an Error
 // with a readable message.
 async function callFunction<T>(name: string, body: object): Promise<T> {
@@ -322,18 +283,64 @@ async function callFunction<T>(name: string, body: object): Promise<T> {
   return data as T;
 }
 
-// After GitHub sends you back: the server checks the installation is yours
-// and saves it. Returns your GitHub account and the repos it can see.
-export function connectGithub(installationId: string, code: string) {
-  return callFunction<{ ok: true; account: string; repos: string[] }>("github-connect", { installation_id: installationId, code });
-}
-
 export type SyncResult =
   | { status: "ok"; added: number; updated: number; archived: number }
-  | { status: "no_change" | "not_connected" | "too_soon" }
+  | { status: "no_change" | "too_soon" }
   | { status: "stopped_big_change" | "failed"; message: string };
 
-// Sync now: runs the sync for the signed-in person only.
+export type SyncStatus = {
+  lastSync: { finished_at: string; added: number; updated: number; archived: number } | null;
+  problem: { finished_at: string; status: "failed" | "stopped_big_change"; error: string | null } | null;
+};
+
+// Admin only (the server checks): sync the shared questions now, or read
+// the last sync for Settings.
 export function syncNow() {
   return callFunction<SyncResult>("sync-questions", {});
+}
+
+export function syncStatus() {
+  return callFunction<SyncStatus>("sync-questions", { action: "status" });
+}
+
+// ---------------------------------------------------------------- settings
+
+// Settings → Time zone. Days start at midnight in this zone (SPEC.md).
+export async function saveTimeZone(userId: string, timeZone: string) {
+  check(await supabase.from("users").update({ time_zone: timeZone }).eq("id", userId).select("id"));
+}
+
+// ---------------------------------------------------------------- calendar feed
+
+// Your private calendar link is /cal/<token>.ics on this site. The token is
+// long and random and lives on the server; anyone with the link can see your
+// finished sessions, so it's only made when you ask for it.
+export type CalendarFeed = { token: string; google: boolean };
+
+// Your feed, or null if you haven't made one (create = make it now).
+export async function myCalendarFeed(create: boolean): Promise<CalendarFeed | null> {
+  const rows = check(await supabase.rpc("my_calendar_feed", { p_create: create })) as CalendarFeed[];
+  return rows[0] ?? null;
+}
+
+// "Add to Google Calendar": remember you added it (for the "Showing" state).
+export async function markCalendarInGoogle(): Promise<CalendarFeed> {
+  const rows = check(await supabase.rpc("mark_calendar_in_google")) as CalendarFeed[];
+  return rows[0];
+}
+
+// "Stop showing": a new token, so every old link returns nothing.
+export async function replaceCalendarToken(): Promise<CalendarFeed> {
+  const rows = check(await supabase.rpc("replace_calendar_token")) as CalendarFeed[];
+  return rows[0];
+}
+
+export function calendarFeedUrl(token: string): string {
+  return `${window.location.origin}/cal/${token}.ics`;
+}
+
+// Google Calendar's "add calendar from URL" page, filled in with the feed.
+export function googleSubscribeUrl(feedUrl: string): string {
+  const webcal = feedUrl.replace(/^https?:/, "webcal:");
+  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
 }

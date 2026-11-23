@@ -16,10 +16,12 @@
   --color-text: #1d1d1f;
   --color-text-secondary: #45454a;
   --color-button-primary-bg: #1d1d1f;
+  --color-button-primary-hover: #000;
   --color-button-primary-text: #fff;
   --color-button-secondary-bg: #f2f2f4;
   --color-link: #0071e3;
   --color-link-hover: #0077ed;
+  --color-link-inline: #0066cc; /* links inside text (Home's Explore popover, Settings) */
   --color-focus: #0071e3;
   --color-divider: rgba(0, 0, 0, 0.08);
   --color-goal-underline: rgba(29, 29, 31, 0.18);
@@ -42,11 +44,15 @@
   --color-bar-zero: #e5e5ea;
   --color-border-subtle: rgba(0, 0, 0, 0.06);
   --color-border-input: rgba(0, 0, 0, 0.16);
+  --color-border-select: rgba(0, 0, 0, 0.14); /* Settings' time zone menu */
+  --color-border-readonly: rgba(0, 0, 0, 0.12); /* Settings' calendar link field */
+  --color-status-on: oklch(0.6 0.15 150); /* "Showing in Google Calendar" dot */
   --color-check-ring: rgba(0, 0, 0, 0.3);
   --color-card-glass: rgba(255, 255, 255, 0.88);
   --color-card-glass-soft: rgba(255, 255, 255, 0.82);
   --color-button-glass: rgba(255, 255, 255, 0.9);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 16px 48px rgba(0, 0, 0, 0.07);
+  --shadow-popover: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.12);
   --shadow-card-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 16px 48px rgba(0, 0, 0, 0.06);
   --shadow-outline: 0 0 0 1px rgba(0, 0, 0, 0.05);
   --shadow-button-glass: 0 1px 3px rgba(0, 0, 0, 0.1);

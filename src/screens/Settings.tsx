@@ -1,242 +1,293 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
-import type { SyncResult } from "../data";
+import {
+  calendarFeedUrl, googleSubscribeUrl, markCalendarInGoogle, myCalendarFeed, replaceCalendarToken,
+  type CalendarFeed, type SyncResult, type SyncStatus,
+} from "../data";
+import { isAdmin } from "../lib/admin";
 import { formatAgo } from "../lib/stats";
+import { useAuth } from "../useAuth";
 import { useNow, useStore } from "../useStore";
 import "./settings.css";
 
-const APP_SLUG = import.meta.env.VITE_GITHUB_APP_SLUG;
-const STATE_KEY = "worklog-github-state";
-
-// Settings: connect the Obsidian vault (through GitHub) for Explore.
+// Settings (design/Settings.html): account, time zone, calendar feed, the
+// admin's Explore sync, and how to delete your account.
 export function Settings() {
-  const { account, saveGithubSettings, connectGithub, syncNow, lastSync, syncProblem, mode } = useStore();
-  const now = useNow(30_000);
-  const [params, setParams] = useSearchParams();
-
-  // GitHub's reply after installing the app, read once when the page opens.
-  const [reply] = useState(() => readGithubReply(params));
-
-  const [repo, setRepo] = useState(account?.githubRepo ?? "");
-  const [path, setPath] = useState(account?.questionsPath ?? "Questions.md");
-  const [repos, setRepos] = useState<string[]>([]);
-  const [connectNote, setConnectNote] = useState<{ ok: boolean; text: string } | null>(reply?.note ?? null);
-  const [saveNote, setSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [syncNote, setSyncNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState<"connect" | "save" | "sync" | null>(reply?.connect ? "connect" : null);
-
-  // Finish connecting: tidy the address bar (the code works once), then have
-  // the server check the installation is yours and save it.
-  const started = useRef(false);
-  useEffect(() => {
-    if (!reply || started.current) return;
-    started.current = true;
-    sessionStorage.removeItem(STATE_KEY);
-    setParams({}, { replace: true });
-    if (!reply.connect) return;
-    connectGithub(reply.connect.installationId, reply.connect.code)
-      .then((r) => {
-        setRepos(r.repos);
-        if (r.repos.length === 1) setRepo((current) => current || r.repos[0]);
-        setConnectNote({ ok: true, text: `Connected to GitHub as ${r.account}.` });
-      })
-      .catch((e: Error) => setConnectNote({ ok: false, text: e.message }))
-      .finally(() => setBusy(null));
-  }, [reply, setParams, connectGithub]);
-
-  function startConnect() {
-    const state = crypto.randomUUID();
-    sessionStorage.setItem(STATE_KEY, state);
-    window.location.assign(`https://github.com/apps/${APP_SLUG}/installations/new?state=${state}`);
-  }
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    const cleanRepo = repo.trim().replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-    const cleanPath = path.trim().replace(/^\/+/, "");
-    if (cleanRepo && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(cleanRepo)) {
-      setSaveNote({ ok: false, text: "Write the repository as owner/name, for example thanh-archive/vault." });
-      return;
-    }
-    if (!cleanPath || cleanPath.includes("..")) {
-      setSaveNote({ ok: false, text: "Write the file's path inside the repository, for example Questions.md or Inbox/Questions.md." });
-      return;
-    }
-    setBusy("save");
-    try {
-      await saveGithubSettings(cleanRepo || null, cleanPath);
-      setRepo(cleanRepo);
-      setPath(cleanPath);
-      setSaveNote({ ok: true, text: "Saved." });
-    } catch (err) {
-      setSaveNote({ ok: false, text: `Couldn't save: ${(err as Error).message}` });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function sync() {
-    setBusy("sync");
-    setSyncNote(null);
-    try {
-      setSyncNote(describe(await syncNow()));
-    } catch (err) {
-      setSyncNote({ ok: false, text: (err as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const connected = account?.githubConnected ?? false;
-  const canSync = connected && !!account?.githubRepo;
-
+  const { user } = useAuth();
   return (
     <div className="wl-page wl-settings-page">
       <AppHeader current={null} border />
-      <main className="wl-settings">
-        <h1 className="wl-h1">Settings</h1>
-
-        <section className="wl-settings-section" aria-labelledby="wl-vault-heading">
-          <div>
-            <h2 className="wl-h2" id="wl-vault-heading">Obsidian vault</h2>
-            <p className="wl-settings-hint">
-              Surprise me picks articles and topics from your vault’s Inbox. Worklog reads only the one file you choose,
-              through GitHub, and never changes it.
-            </p>
+      <div className="wl-settings-scroll">
+        <main className="wl-settings">
+          <h1 className="wl-settings-title">Settings</h1>
+          <AccountSection />
+          <CalendarSection />
+          {isAdmin(user?.email) && <ExploreSection />}
+          <div className="wl-settings-footer">
+            To delete your account, email <a href="mailto:thanhhoang.works@gmail.com">thanhhoang.works@gmail.com</a>
+            {" · "}
+            <Link to="/privacy">Privacy</Link>
           </div>
-
-          <div className="wl-settings-row">
-            <div>
-              <div className="wl-settings-label">GitHub</div>
-              <div className="wl-settings-value">
-                <span className={`wl-settings-dot${connected ? " is-on" : ""}`} />
-                {connected ? "Connected" : "Not connected"}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="wl-btn wl-btn-secondary wl-settings-button"
-              onClick={startConnect}
-              disabled={!APP_SLUG || busy !== null || mode !== "real"}
-              title={!APP_SLUG ? "Set VITE_GITHUB_APP_SLUG first" : undefined}
-            >
-              {busy === "connect" ? "Connecting…" : connected ? "Reconnect GitHub" : "Connect GitHub"}
-            </button>
-          </div>
-          {connectNote && <Note {...connectNote} />}
-
-          <form className="wl-settings-form" onSubmit={save}>
-            <label className="wl-settings-field">
-              <span className="wl-settings-label">Repository</span>
-              <input
-                className="wl-input"
-                value={repo}
-                onChange={(e) => setRepo(e.target.value)}
-                placeholder="owner/vault"
-                list="wl-repos"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <datalist id="wl-repos">{repos.map((r) => <option key={r} value={r} />)}</datalist>
-            </label>
-            <label className="wl-settings-field">
-              <span className="wl-settings-label">File path</span>
-              <input
-                className="wl-input"
-                value={path}
-                onChange={(e) => setPath(e.target.value)}
-                placeholder="Questions.md"
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            <div className="wl-settings-actions">
-              <button type="submit" className="wl-btn wl-btn-primary wl-settings-button" disabled={busy !== null}>
-                {busy === "save" ? "Saving…" : "Save"}
-              </button>
-            </div>
-          </form>
-          {saveNote && <Note {...saveNote} />}
-
-          <div className="wl-settings-row">
-            <div>
-              <div className="wl-settings-label">Last sync</div>
-              <div className="wl-settings-value">
-                {lastSync ? <>{formatAgo(lastSync.finishedAt, now)}{counts(lastSync)}</> : "Not synced yet"}
-              </div>
-              {syncProblem && (
-                <div className="wl-settings-problem">
-                  {formatAgo(syncProblem.finishedAt, now)}:{" "}
-                  {syncProblem.status === "stopped_big_change" ? "stopped, too many questions would be archived." : "the sync failed."}
-                  {syncProblem.error && <> {syncProblem.error}</>}
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              className="wl-btn wl-btn-secondary wl-settings-button"
-              onClick={sync}
-              disabled={!canSync || busy !== null}
-              title={!canSync ? "Connect GitHub and save a repository first" : undefined}
-            >
-              {busy === "sync" ? "Syncing…" : "Sync now"}
-            </button>
-          </div>
-          {syncNote && <Note {...syncNote} />}
-          <p className="wl-settings-hint">Worklog also syncs on its own every 2 days.</p>
-        </section>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
 
-// What GitHub's reply in the address bar means: nothing (no reply), a
-// message to show, or an installation to connect. The `state` must match the
-// one saved when Connect GitHub was pressed in this browser, so a link from
-// somewhere else can't connect someone else's GitHub to this account.
-function readGithubReply(params: URLSearchParams):
-  | { note: { ok: boolean; text: string } | null; connect: { installationId: string; code: string } | null }
-  | null {
-  const installationId = params.get("installation_id");
-  const setupAction = params.get("setup_action");
-  if (!installationId && !setupAction) return null;
-  const code = params.get("code");
-  if (setupAction === "request") {
-    return { note: { ok: true, text: "GitHub asked the account owner to approve the install. Connect again once it's approved." }, connect: null };
+// ---------------------------------------------------------------- account
+
+function AccountSection() {
+  const { user, signOut } = useAuth();
+  const { account, saveTimeZone } = useStore();
+  const [error, setError] = useState<string | null>(null);
+  const name: string = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? user?.email ?? "";
+  const zone = account?.timeZone ?? "UTC";
+
+  // Every time zone the browser knows, with yours first if it's missing.
+  const zones = useMemo(() => {
+    const all = Intl.supportedValuesOf("timeZone");
+    return all.includes(zone) ? all : [zone, ...all];
+  }, [zone]);
+
+  async function changeZone(next: string) {
+    setError(null);
+    try {
+      await saveTimeZone(next);
+    } catch (e) {
+      setError(`Couldn’t save: ${(e as Error).message}`);
+    }
   }
-  if (!installationId || !code) {
-    return { note: { ok: false, text: "GitHub didn't send a sign-in code back. In the GitHub App's settings, turn on “Request user authorization (OAuth) during installation”, then try again." }, connect: null };
-  }
-  const expected = sessionStorage.getItem(STATE_KEY);
-  if (!expected || params.get("state") !== expected) {
-    return { note: { ok: false, text: "That GitHub link didn't start here, so it wasn't used. Press Connect GitHub to try again." }, connect: null };
-  }
-  return { note: null, connect: { installationId, code } };
+
+  return (
+    <section aria-labelledby="wl-s-acc" className="wl-settings-section">
+      <h2 id="wl-s-acc" className="wl-settings-heading">Account</h2>
+      <div className="wl-settings-card wl-settings-account">
+        <div aria-hidden="true" className="wl-settings-initial">{name.trim().charAt(0).toUpperCase()}</div>
+        <div className="wl-settings-who">
+          <div className="wl-settings-name">{name}</div>
+          {user?.email && user.email !== name && <div className="wl-settings-sub">{user.email}</div>}
+        </div>
+        <button type="button" className="wl-settings-btn2" onClick={signOut}>Sign out</button>
+      </div>
+      <div className="wl-settings-card wl-settings-row">
+        <div>
+          <label htmlFor="wl-tz" className="wl-settings-name">Time zone</label>
+          <div className="wl-settings-sub">Decides which day a session counts toward.</div>
+          {error && <div className="wl-settings-error" role="alert">{error}</div>}
+        </div>
+        <select id="wl-tz" className="wl-settings-select" value={zone} onChange={(e) => changeZone(e.target.value)}>
+          {zones.map((z) => <option key={z} value={z}>{z}</option>)}
+        </select>
+      </div>
+    </section>
+  );
 }
 
-function Note({ ok, text }: { ok: boolean; text: string }) {
-  return <p className={`wl-settings-note${ok ? "" : " is-error"}`} role={ok ? "status" : "alert"}>{text}</p>;
+// ---------------------------------------------------------------- calendar
+
+function CalendarSection() {
+  const { mode } = useStore();
+  const [feed, setFeed] = useState<CalendarFeed | null>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const linkInput = useRef<HTMLInputElement>(null);
+
+  // Your feed, if you've made one already. Nothing is created here.
+  useEffect(() => {
+    myCalendarFeed(false).then(setFeed).catch(() => setFeed(null));
+  }, []);
+
+  const url = feed ? calendarFeedUrl(feed.token) : "";
+
+  async function addToGoogle() {
+    setError(null);
+    // Open the tab right away (a tab opened after waiting gets blocked).
+    const tab = window.open("about:blank", "_blank");
+    setBusy(true);
+    try {
+      const current = feed ?? (await myCalendarFeed(true));
+      if (!current) throw new Error("No calendar link.");
+      const marked = await markCalendarInGoogle();
+      setFeed(marked);
+      const google = googleSubscribeUrl(calendarFeedUrl(marked.token));
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = google;
+      } else {
+        window.location.href = google;
+      }
+    } catch (e) {
+      tab?.close();
+      setError(`Couldn’t set up the calendar: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stopShowing() {
+    setError(null);
+    setBusy(true);
+    try {
+      setFeed(await replaceCalendarToken());
+    } catch (e) {
+      setError(`Couldn’t stop it: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleOther() {
+    const next = !otherOpen;
+    setOtherOpen(next);
+    if (next && !feed) {
+      try {
+        setFeed(await myCalendarFeed(true));
+      } catch (e) {
+        setError(`Couldn’t make the link: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      linkInput.current?.select(); // the browser said no: select it for ⌘C
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  }
+
+  const showing = feed?.google ?? false;
+  const demo = mode !== "real";
+
+  return (
+    <section aria-labelledby="wl-s-cal" className="wl-settings-section">
+      <h2 id="wl-s-cal" className="wl-settings-heading">Calendar</h2>
+      <div className="wl-settings-card wl-settings-calendar">
+        {!showing ? (
+          <div className="wl-settings-row">
+            <div>
+              <div className="wl-settings-name">Show your sessions in Google Calendar</div>
+              <div className="wl-settings-sub">Each finished session appears as an event, titled with your goal.</div>
+            </div>
+            <button type="button" className="wl-settings-btn1" onClick={addToGoogle} disabled={busy || demo}>
+              Add to Google Calendar
+            </button>
+          </div>
+        ) : (
+          <div className="wl-in wl-settings-row">
+            <div>
+              <div className="wl-settings-name wl-settings-on"><span aria-hidden="true" className="wl-settings-on-dot" />Showing in Google Calendar</div>
+              <div className="wl-settings-sub">New sessions appear within a few hours. Google decides the timing.</div>
+            </div>
+            <button type="button" className="wl-settings-btn2" onClick={stopShowing} disabled={busy}>Stop showing</button>
+          </div>
+        )}
+        {error && <div className="wl-settings-error" role="alert">{error}</div>}
+        <div className="wl-settings-divider" />
+        <button
+          type="button"
+          className="wl-settings-linkbtn"
+          onClick={toggleOther}
+          aria-expanded={otherOpen}
+          aria-controls="wl-other"
+          disabled={demo}
+        >
+          Use Apple Calendar or Outlook?
+        </button>
+        {otherOpen && (
+          <div id="wl-other" className="wl-in wl-settings-other">
+            <div className="wl-settings-sub">Copy this link, then add it in your calendar app as a subscribed calendar.</div>
+            <div className="wl-settings-copy">
+              <label htmlFor="wl-link" className="wl-visually-hidden">Calendar link</label>
+              <input id="wl-link" ref={linkInput} type="text" readOnly value={url} className="wl-settings-link" onFocus={(e) => e.target.select()} />
+              <button type="button" className="wl-settings-copybtn" onClick={copy} disabled={!url}>{copied ? "Copied" : "Copy"}</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 
-// " · 2 added, 1 updated" (SPEC.md's sync line), or nothing.
+// ---------------------------------------------------------------- explore (admin)
+
+function ExploreSection() {
+  const { syncNow, syncStatus } = useStore();
+  const now = useNow(30_000);
+  const [status, setStatus] = useState<SyncStatus | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    syncStatus().then(setStatus).catch(() => setStatus(null));
+  }, [syncStatus]);
+
+  async function sync() {
+    setSyncing(true);
+    setResult(null);
+    try {
+      const r = await syncNow();
+      if (r.status !== "ok" && r.status !== "no_change") setResult(describe(r));
+      setStatus(await syncStatus());
+    } catch (e) {
+      setResult({ ok: false, text: (e as Error).message });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  const last = status?.lastSync;
+  const label = syncing
+    ? "Syncing…"
+    : last
+      ? `Last synced ${formatAgo(Date.parse(last.finished_at), now)} · ${counts(last) || "every 2 days"}`
+      : "Not synced yet · every 2 days";
+
+  return (
+    <section aria-labelledby="wl-s-q" className="wl-settings-section">
+      <div className="wl-settings-heading-row">
+        <h2 id="wl-s-q" className="wl-settings-heading">Explore questions</h2>
+        <span className="wl-settings-chip">Admin</span>
+      </div>
+      <div className="wl-settings-card wl-settings-row">
+        <div>
+          <div className="wl-settings-name">Synced from your vault</div>
+          <div className="wl-settings-sub">{label}</div>
+          {status?.problem && !syncing && (
+            <div className="wl-settings-error">
+              {formatAgo(Date.parse(status.problem.finished_at), now)}: {status.problem.error ?? "the sync failed."}
+            </div>
+          )}
+          {result && <div className={result.ok ? "wl-settings-sub" : "wl-settings-error"} role="status">{result.text}</div>}
+        </div>
+        <button type="button" className="wl-settings-btn2" onClick={sync} disabled={syncing}>
+          {syncing ? "Syncing…" : "Sync now"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// "3 added, 1 archived" (SPEC.md's sync line), or "".
 function counts(run: { added: number; updated: number; archived: number }) {
-  const parts = [
+  return [
     run.added && `${run.added} added`,
     run.updated && `${run.updated} updated`,
     run.archived && `${run.archived} archived`,
-  ].filter(Boolean);
-  return parts.length ? ` · ${parts.join(", ")}` : "";
+  ].filter(Boolean).join(", ");
 }
 
 function describe(r: SyncResult): { ok: boolean; text: string } {
   switch (r.status) {
     case "ok":
-      return { ok: true, text: `Synced${counts(r) || " · no changes"}.` };
     case "no_change":
-      return { ok: true, text: "Your note hasn't changed since the last sync." };
-    case "not_connected":
-      return { ok: false, text: "Connect GitHub and save a repository first." };
+      return { ok: true, text: "" };
     case "too_soon":
       return { ok: false, text: "You just synced. Try again in a minute." };
     case "stopped_big_change":

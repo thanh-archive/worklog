@@ -1,42 +1,47 @@
-// sync-questions: copies the questions in a person's Obsidian note (read from
-// GitHub) into the questions table. SPEC.md §3 "Question sync".
+// sync-questions: copies the questions in the shared Obsidian note (read from
+// GitHub) into the shared questions table. SPEC.md §3 "Question sync".
 //
 // Who can run it:
-//   - "Sync now" in the app: the signed-in person, for themselves only
+//   - "Sync now" in Settings: only the admin (ADMIN_EMAIL), checked here
+//     from their sign-in token, not just hidden in the app
 //   - the scheduler (queue_question_syncs, every 2 days): sends the shared
-//     key SYNC_CRON_SECRET and a user_id
+//     key SYNC_CRON_SECRET
+// The admin can also ask for { "action": "status" }: the last sync, for
+// Settings. Nobody else can read the sync log.
 //
 // One run:
-//   1. GitHub: installation token → read questions_path from github_repo
+//   1. GitHub: installation token → read GITHUB_QUESTIONS_PATH from
+//      GITHUB_REPO
 //   2. stop ('no_change') if the note's fingerprint matches the last
 //      successful sync: no AI call, no cost
 //   3. Claude Haiku 5.5 suggests keep / update / add / archive per question
-//   4. buildPlan (plan.ts) keeps only safe changes (no deletes, own ids)
+//   4. buildPlan (plan.ts) keeps only safe changes (no deletes, known ids)
 //   5. apply_question_sync writes them in one transaction, stops above 30%
 //      archived, and logs the run in sync_runs
 // Failures are logged in sync_runs too, with a short reason.
 //
-// Secrets: GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, ANTHROPIC_API_KEY,
-// SYNC_CRON_SECRET (plus SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY, which
-// Supabase provides).
+// Secrets: GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_INSTALLATION_ID,
+// GITHUB_REPO ("owner/name"), GITHUB_QUESTIONS_PATH (default Questions.md),
+// ANTHROPIC_API_KEY, SYNC_CRON_SECRET, optional ADMIN_EMAIL (plus
+// SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY, which Supabase provides).
 import Anthropic from "npm:@anthropic-ai/sdk@1.12.0";
 import { zodOutputFormat } from "npm:@anthropic-ai/sdk@1.12.0/helpers/zod";
 import { z } from "npm:zod@4.6.7";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { appJwt, installationToken, readFile } from "../_shared/github.ts";
-import { adminClient, CORS, env, json, sameSecret, signedInUserId } from "../_shared/http.ts";
+import { adminClient, CORS, env, json, sameSecret, signedInUser } from "../_shared/http.ts";
 import { buildPlan, fingerprint, stripLinks, type LiveQuestion } from "./plan.ts";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_NOTE_CHARS = 300_000; // a very large note is refused rather than cut
 const SYNC_NOW_COOLDOWN_MS = 60_000; // "Sync now" at most once a minute
+const ADMIN_EMAIL = (Deno.env.get("ADMIN_EMAIL") ?? "thanhhoang.works@gmail.com").toLowerCase();
 
 type Result =
   | { status: "ok"; added: number; updated: number; archived: number }
   | { status: "no_change" }
   | { status: "stopped_big_change"; message: string }
   | { status: "failed"; message: string }
-  | { status: "not_connected" }
   | { status: "too_soon" };
 
 Deno.serve(async (req) => {
@@ -45,43 +50,43 @@ Deno.serve(async (req) => {
 
   try {
     const admin = adminClient();
-    let userId: string | null;
-    let fromScheduler = false;
 
     const cronKey = req.headers.get("x-sync-secret");
     if (cronKey !== null) {
       if (!sameSecret(cronKey, env("SYNC_CRON_SECRET"))) return json({ error: "Wrong key." }, 401);
-      const body = await req.json().catch(() => ({}));
-      userId = typeof body.user_id === "string" && /^[0-9a-f-]{36}$/i.test(body.user_id) ? body.user_id : null;
-      if (!userId) return json({ error: "Missing user_id." }, 400);
-      fromScheduler = true;
-    } else {
-      // "Sync now": always the signed-in person; anything in the body is ignored.
-      userId = await signedInUserId(req, admin);
-      if (!userId) return json({ error: "Sign in first." }, 401);
+      return json(await sync(admin, null));
     }
 
-    const result = await syncUser(admin, userId, fromScheduler);
-    return json(result);
+    // Everything else is the admin only.
+    const user = await signedInUser(req, admin);
+    if (!user) return json({ error: "Sign in first." }, 401);
+    if (user.email !== ADMIN_EMAIL) return json({ error: "Only the admin can sync questions." }, 403);
+
+    const body = await req.json().catch(() => ({}));
+    if (body?.action === "status") return json(await status(admin));
+    return json(await sync(admin, user.id));
   } catch (e) {
     console.error(e);
     return json({ status: "failed", message: "The sync couldn't start. Try again later." }, 500);
   }
 });
 
-async function syncUser(admin: SupabaseClient, userId: string, fromScheduler: boolean): Promise<Result> {
-  const { data: user, error } = await admin
-    .from("users")
-    .select("github_installation_id, github_repo, questions_path")
-    .eq("id", userId)
-    .single();
-  if (error || !user) return { status: "failed", message: "Account not found." };
-  if (!user.github_installation_id || !user.github_repo) return { status: "not_connected" };
+// The last sync for Settings: the last successful one, and the newest run
+// if it failed or stopped.
+async function status(admin: SupabaseClient) {
+  const [{ data: ok }, { data: latest }] = await Promise.all([
+    admin.from("sync_runs").select("finished_at, added, updated, archived")
+      .in("status", ["ok", "no_change"]).order("finished_at", { ascending: false }).limit(1),
+    admin.from("sync_runs").select("finished_at, status, error").order("finished_at", { ascending: false }).limit(1),
+  ]);
+  const problem = latest?.[0] && (latest[0].status === "failed" || latest[0].status === "stopped_big_change") ? latest[0] : null;
+  return { lastSync: ok?.[0] ?? null, problem };
+}
 
-  if (!fromScheduler) {
+async function sync(admin: SupabaseClient, userId: string | null): Promise<Result> {
+  if (userId) {
     const { data: last } = await admin
-      .from("sync_runs").select("finished_at").eq("user_id", userId)
-      .order("finished_at", { ascending: false }).limit(1);
+      .from("sync_runs").select("finished_at").order("finished_at", { ascending: false }).limit(1);
     if (last?.[0] && Date.now() - Date.parse(last[0].finished_at) < SYNC_NOW_COOLDOWN_MS) return { status: "too_soon" };
   }
 
@@ -92,15 +97,18 @@ async function syncUser(admin: SupabaseClient, userId: string, fromScheduler: bo
 
   try {
     // 1. Read the note.
+    const repo = env("GITHUB_REPO");
+    const path = Deno.env.get("GITHUB_QUESTIONS_PATH") || "Questions.md";
+    const installationId = Number(env("GITHUB_INSTALLATION_ID"));
     const jwt = await appJwt(env("GITHUB_APP_ID"), env("GITHUB_APP_PRIVATE_KEY"));
-    const token = await installationToken(jwt, Number(user.github_installation_id), user.github_repo);
-    const note = await readFile(token, user.github_repo, user.questions_path);
-    if (note.length > MAX_NOTE_CHARS) throw new Error(`${user.questions_path} is too large to sync (over ${MAX_NOTE_CHARS.toLocaleString("en-US")} characters).`);
+    const token = await installationToken(jwt, installationId, repo);
+    const note = await readFile(token, repo, path);
+    if (note.length > MAX_NOTE_CHARS) throw new Error(`${path} is too large to sync (over ${MAX_NOTE_CHARS.toLocaleString("en-US")} characters).`);
 
     // 2. Unchanged since the last successful sync? Stop here.
     fileHash = await fingerprint(note);
     const { data: lastOk } = await admin
-      .from("sync_runs").select("file_hash").eq("user_id", userId).in("status", ["ok", "no_change"])
+      .from("sync_runs").select("file_hash").in("status", ["ok", "no_change"])
       .order("finished_at", { ascending: false }).limit(1);
     if (lastOk?.[0]?.file_hash === fileHash) {
       await log("no_change");
@@ -108,9 +116,8 @@ async function syncUser(admin: SupabaseClient, userId: string, fromScheduler: bo
     }
 
     // 3. Ask the AI what changed.
-    const { data: rows, error: qError } = await admin
-      .from("questions").select("id, text, topic").eq("user_id", userId).is("archived_at", null);
-    if (qError) throw new Error("Couldn't read your current questions.");
+    const { data: rows, error: qError } = await admin.from("questions").select("id, text, topic").is("archived_at", null);
+    if (qError) throw new Error("Couldn't read the current questions.");
     const live = (rows ?? []) as LiveQuestion[];
     const items = await askClaude(stripLinks(note), live);
 
@@ -118,11 +125,11 @@ async function syncUser(admin: SupabaseClient, userId: string, fromScheduler: bo
     // the 30% stop and logs the run).
     const plan = buildPlan(live, items);
     const { data: applied, error: aError } = await admin.rpc("apply_question_sync", {
-      p_user_id: userId,
       p_file_hash: fileHash,
       p_adds: plan.adds,
       p_updates: plan.updates,
       p_archives: plan.archives,
+      p_user_id: userId,
     });
     if (aError) throw new Error("Couldn't save the changes.");
     if (applied.status === "stopped_big_change") {
@@ -134,7 +141,7 @@ async function syncUser(admin: SupabaseClient, userId: string, fromScheduler: bo
     return { status: "ok", added: applied.added, updated: applied.updated, archived: applied.archived };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 500);
-    console.error(`sync failed for ${userId}:`, message);
+    console.error("sync failed:", message);
     await log("failed", message);
     return { status: "failed", message };
   }
@@ -155,7 +162,7 @@ const Instructions = z.object({
   ),
 });
 
-const SYSTEM = `You keep a list of questions in sync with a person's Obsidian note.
+const SYSTEM = `You keep a list of questions in sync with an Obsidian note.
 
 The note is Markdown. Questions sit under headings; the heading a question sits under is its topic. A question is usually one list item or line. Links have already been removed; ignore any that remain.
 

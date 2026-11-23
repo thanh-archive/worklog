@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useStore } from "../useStore";
-import { AccountMenu } from "./AccountMenu";
+import { AvatarLink } from "./AvatarLink";
 
 type Props = {
-  current: "home" | "track" | "log" | null; // which tab is highlighted (none on Settings)
+  current: "home" | "track" | "log" | null; // which tab is highlighted (null = Settings)
   glass?: boolean; // see-through nav, for screens with color blobs
   border?: boolean; // thin line under the header
   right?: ReactNode; // right-hand slot
@@ -30,7 +30,7 @@ export function AppHeader({ current, glass = false, border = false, right }: Pro
       </nav>
       <div className="wl-header-right">
         {right}
-        <AccountMenu />
+        <AvatarLink current={current === null} />
       </div>
     </div>
   );

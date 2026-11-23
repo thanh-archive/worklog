@@ -2,17 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
-import { DiceIcon } from "../components/DiceIcon";
+import { ExploreRow } from "../components/ExploreRow";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
-import { formatAgo, formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
+import { formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./main.css";
 
 const WEEKS = 26;
 
 export function Main() {
-  const { sessions, activeProjects, lastSync, syncProblem, addProject, finishProject } = useStore();
+  const { sessions, activeProjects, addProject, finishProject } = useStore();
   const now = useNow(30_000);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -48,13 +48,6 @@ export function Main() {
       <AppHeader
         current="home"
         border
-        right={
-          syncProblem ? (
-            <Link to="/settings" className="wl-sync-problem"><span className="wl-sync-dot is-problem" />Inbox sync stopped</Link>
-          ) : (
-            lastSync && (<><span className="wl-sync-dot" />Inbox synced {formatAgo(lastSync.finishedAt, now)}</>)
-          )
-        }
       />
       <div className="wl-split">
         <div className="wl-split-main wl-home-main">
@@ -106,10 +99,7 @@ export function Main() {
           {full && <div className="wl-in wl-full-note">10 of 10. Tick a project to finish it and free a slot.</div>}
 
           <div className="wl-project-list">
-            <Link to="/surprise" className="wl-row wl-explore-row">
-              <DiceIcon />
-              <span className="wl-explore-name">Explore</span>
-            </Link>
+            <ExploreRow />
             <div className="wl-list-divider" />
             {activeProjects.map((p, i) => {
               const on = finishing === p.id;
