@@ -97,11 +97,11 @@ function buildSessions(): Session[] {
   const out: Session[] = [];
   let n = 0;
 
-  const add = (daysAgo: number, h: number, m: number, minutes: number, projectId: string | null, questionId: string | null, goal: string, outcome: Outcome, output: string) => {
+  const add = (daysAgo: number, h: number, m: number, minutes: number, projectId: string | null, questionId: string | null, goal: string, outcome: Outcome, output: string, id?: string) => {
     const startedAt = at(daysAgo, h, m);
     const endedAt = startedAt + minutes * MIN + Math.floor(rand() * 59) * 1000;
     if (endedAt > Date.now()) return; // don't show sessions later than "now"
-    out.push({ id: `s${++n}`, projectId, questionId, goal, startedAt, endedAt, pausedSeconds: 0, outcome, output, endReason: "stopped" });
+    out.push({ id: id ?? `s${++n}`, projectId, questionId, goal, startedAt, endedAt, pausedSeconds: 0, outcome, output, endReason: "stopped" });
   };
 
   // Older days: about 26 weeks back, up to 3 days ago.
@@ -118,7 +118,10 @@ function buildSessions(): Session[] {
     for (let i = 0; i < count; i++) {
       const pool = projects.filter((p) => p.createdAt <= date.getTime() && (!p.finishedAt || p.finishedAt >= date.getTime()));
       const project = pick(pool);
-      const minutes = i === 0 ? 35 + Math.floor(rand() * 80) : 20 + Math.floor(rand() * 70);
+      let minutes = i === 0 ? 35 + Math.floor(rand() * 80) : 20 + Math.floor(rand() * 70);
+      // Older Thesis sessions stay under 85 minutes, so today's 85-minute one
+      // is the 2nd-longest (after yesterday's 90), like design/Recap.html.
+      if (project.id === "p1") minutes = Math.min(minutes, 80);
       if (rand() < 0.12) {
         const q = pick(questions);
         add(daysAgo, hour, Math.floor(rand() * 50), minutes, null, q.id, q.text, pick(OUTCOMES), "Read it and wrote a short summary.");
@@ -131,7 +134,9 @@ function buildSessions(): Session[] {
     }
   }
 
-  for (const r of recent) add(...r);
+  // Fixed ids, so links stay the same every day: /recap/recent1 is today's
+  // Thesis session (from 10:37 AM), /recap/recent5 yesterday's.
+  recent.forEach((r, i) => add(...r, `recent${i + 1}`));
   return out.sort((a, b) => a.startedAt - b.startedAt);
 }
 
