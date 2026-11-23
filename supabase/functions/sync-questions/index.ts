@@ -206,6 +206,18 @@ Answer for every numbered line, exactly once:
 
 For each heading in <headings>, give a clean topic name.
 
+How to write a clean question (other people will read it):
+- One clear question that makes sense on its own, ending with a question mark. Under 20 words.
+- Keep the person's angle: what they wanted to know, not just the general subject. Don't add claims, facts or opinions that aren't in the line.
+- Strip [[ ]] around words (keep the words) and leave out URLs.
+- Remove personal details: family members, "I", "my", "me", names of people they know. Rephrase the question in general terms instead.
+- If the line marks a fact as unsure (with ??, (?), "not sure", "I think" or similar), leave that fact out rather than state it.
+- Fix spelling and grammar. Neutral tone, no slang, no emoji.
+- Merge near-duplicates: if two lines (even under different headings) ask essentially the same thing, make one a question and mark the other a duplicate of it. Same for a line that repeats an existing question.
+- Skip to-dos, reminders, notes and anything that isn't a question to explore (e.g. "buy the book", "email Sam", "read later").
+
+How to write a topic: the heading's subject in plain words, 1 to 4 words, title case, without symbols, links or emoji (e.g. "## 💰 money stuff:" → "Money").
+
 Unused fields are null.`;
 
 async function askClaude(split: Split): Promise<{ headings: AiHeading[]; lines: AiLine[] }> {
