@@ -34,7 +34,10 @@ The user is learning. Explain each command in one plain line before running it.
   and resets on refresh. To add a database, replace fakeData + store.
 - Hours, streaks and achievements are calculated in `src/lib/stats.ts`,
   never stored (SPEC.md rule).
-- No login, saving or database yet.
+- The database schema lives in `supabase/migrations/` (one SQL file per
+  change, never edit one that's been pushed: add a new one). Every table has
+  row-level security: people only see their own rows. The app doesn't talk
+  to the database yet.
 
 ## Status
 
@@ -43,11 +46,18 @@ The user is learning. Explain each command in one plain line before running it.
 - First-Day shows on Home while there are no sessions.
 - Dev-only switch (bottom-left, `npm run dev` only) flips between
   "Has data" and "Empty".
-- Not built: Supabase, Google sign-in, saving, Log Edit/Delete,
-  Connect GitHub, question sync.
+- Database: tables created on the Supabase project (users, projects,
+  questions, sessions, sync_runs) by the first migration.
+- Not built: connecting the app to Supabase, Google sign-in, saving,
+  Log Edit/Delete, Connect GitHub, question sync, the job that ends
+  abandoned sessions.
 
 ## Commands
 
 - `npm run dev`: start the local dev server
 - `npm run build`: type-check and build
 - `npm run lint`: lint
+- `npx supabase migration new <name>`: create an empty migration file
+- `npx supabase db push --remote`: apply new migrations to the Supabase
+  project (needs `npx supabase login` + `link` once, in a real terminal;
+  without `--remote` it targets a local Docker database)
