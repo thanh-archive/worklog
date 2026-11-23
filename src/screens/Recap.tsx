@@ -3,18 +3,19 @@ import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
 import { OutcomeBadge } from "../components/OutcomeBadge";
 import { WeekBars } from "../components/WeekBars";
-import type { Session } from "../data";
+import { recapAchievements } from "../lib/achievements";
 import {
-  addDays, currentStreak, formatClock, formatHM, formatHours, formatLongDate, formatMonth, formatTimeRange,
-  lastStreakAtLeast, ordinal, sessionSeconds, sessionsBetween, sessionsOnDay, startOfDay, startOfWeek, totalSeconds,
+  addDays, currentStreak, formatClock, formatHM, formatHours, formatLongDate, formatTimeRange,
+  sessionSeconds, sessionsBetween, sessionsOnDay, startOfDay, startOfWeek, totalSeconds,
 } from "../lib/stats";
 import { useSessionName, useStore } from "../useStore";
 import "./recap.css";
 
-// /recap/:id — one session, with achievements worked out when it opens.
+// /recap/:id — one session, with achievements worked out when it opens
+// (src/lib/achievements.ts).
 export function Recap() {
   const { id } = useParams();
-  const { sessions } = useStore();
+  const { sessions, projects } = useStore();
   const nameOf = useSessionName();
   const session = sessions.find((s) => s.id === id);
   if (!session) return <Navigate to="/" replace />;
@@ -25,6 +26,8 @@ export function Recap() {
   const week = sessionsBetween(sessions, weekStart, addDays(weekStart, 7));
   const streak = currentStreak(sessions, now);
   const name = nameOf(session);
+  const project = projects.find((p) => p.id === session.projectId);
+  const earned = recapAchievements(session, sessions, project?.name ?? null);
 
   return (
     <div className="wl-page">
@@ -64,18 +67,20 @@ export function Recap() {
         </div>
 
         <div className="wl-side wl-recap-side">
-          <div className="wl-achievements">
-            <h2 className="wl-h2">Achievements</h2>
-            {achievements(session, sessions, name, streak, now).map((a) => (
-              <div key={a.title} className="wl-achievement">
-                <span className="wl-achievement-badge" style={{ fontSize: a.badge.length > 2 ? "var(--text-xs)" : "var(--text-sm)" }}>{a.badge}</span>
-                <div>
-                  <div className="wl-achievement-title">{a.title}</div>
-                  <div className="wl-achievement-sub">{a.sub}</div>
+          {earned.length > 0 && (
+            <div className="wl-achievements">
+              <h2 className="wl-h2">Achievements</h2>
+              {earned.map((a) => (
+                <div key={a.kind} className="wl-achievement">
+                  <span className="wl-achievement-badge" style={{ fontSize: a.badge.length > 2 ? "var(--text-xs)" : "var(--text-sm)" }}>{a.badge}</span>
+                  <div>
+                    <div className="wl-achievement-title">{a.title}</div>
+                    <div className="wl-achievement-sub">{a.sub}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div className="wl-recap-cal">
             <div className="wl-recap-cal-head"><span>Last 8 weeks</span><span>Today filled in</span></div>
@@ -98,38 +103,4 @@ export function Recap() {
       </div>
     </div>
   );
-}
-
-type Achievement = { badge: string; title: string; sub: string };
-
-// SPEC.md "Achievements (Recap) — v1", calculated now, never stored.
-function achievements(session: Session, sessions: Session[], name: string, streak: number, now: number): Achievement[] {
-  const list: Achievement[] = [];
-  const same = (s: Session) => (session.projectId ? s.projectId === session.projectId : s.projectId === null);
-  const mine = sessions.filter(same);
-  const seconds = sessionSeconds(session);
-
-  // 1. Nth-longest session on this project, when it's in the top 3.
-  const rank = mine.filter((s) => sessionSeconds(s) > seconds).length + 1;
-  if (rank <= 3 && mine.length > 1) {
-    list.push({ badge: ordinal(rank), title: rank === 1 ? "Longest session" : `${ordinal(rank)}-longest session`, sub: `On ${name}` });
-  }
-
-  // 2. Streak, and "longest since …".
-  if (streak > 0) {
-    const since = lastStreakAtLeast(sessions, streak, now);
-    const sub = since ? `Your longest since ${formatMonth(since)}` : "Your longest yet";
-    list.push({ badge: String(streak), title: `${streak}-day streak`, sub });
-  }
-
-  // 3. Nth session this week on this project, with total time.
-  const weekStart = startOfWeek(session.startedAt);
-  const thisWeek = mine.filter((s) => s.startedAt >= weekStart && s.startedAt <= session.startedAt);
-  list.push({
-    badge: ordinal(thisWeek.length),
-    title: `${ordinal(thisWeek.length)} session this week`,
-    sub: `${formatHM(totalSeconds(thisWeek))} on this project so far`,
-  });
-
-  return list;
 }

@@ -92,6 +92,13 @@ export function startOfWeek(ms: number): number {
   return addDays(day, -wall(day + 12 * 60 * 60 * 1000).weekday);
 }
 
+// Monday that starts the Monday–Sunday week `ms` is in (Recap's "Nth
+// session this week"; the calendar and bars use Sunday weeks).
+export function startOfWeekMonday(ms: number): number {
+  const sunday = startOfWeek(ms);
+  return startOfDay(ms) === sunday ? addDays(sunday, -6) : addDays(sunday, 1);
+}
+
 // ---------------------------------------------------------------- sessions
 
 // Session length = ended − started − paused time.
@@ -126,8 +133,8 @@ export function totalSeconds(sessions: Session[]): number {
 
 const STREAK_MIN_SECONDS = 30 * 60;
 
-// Days that count: at least one session of 30 minutes or more.
-function countingDays(sessions: Session[]): Set<string> {
+// Days that count: at least one session of 30 minutes or more (as dayKey).
+export function countingDays(sessions: Session[]): Set<string> {
   const set = new Set<string>();
   for (const s of sessions) if (sessionSeconds(s) >= STREAK_MIN_SECONDS) set.add(dayKey(s.startedAt));
   return set;
@@ -144,26 +151,6 @@ export function currentStreak(sessions: Session[], now: number): number {
     day = addDays(day, -1);
   }
   return n;
-}
-
-// For the Recap: the latest earlier streak at least as long as the current one.
-// Returns its last day, or null if the current streak is the longest ever.
-export function lastStreakAtLeast(sessions: Session[], length: number, now: number): number | null {
-  const days = countingDays(sessions);
-  let day = startOfDay(now);
-  if (!days.has(dayKey(day))) day = addDays(day, -1);
-  day = addDays(day, -length - 1); // skip the current streak and the gap before it
-  const first = sessions.length ? startOfDay(sessions[0].startedAt) : day;
-  let run = 0;
-  let runEnd = 0;
-  for (; day >= first; day = addDays(day, -1)) {
-    if (days.has(dayKey(day))) {
-      if (run === 0) runEnd = day;
-      run++;
-      if (run >= length) return runEnd;
-    } else run = 0;
-  }
-  return null;
 }
 
 // ---------------------------------------------------------------- calendar

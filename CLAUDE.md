@@ -38,8 +38,10 @@ The user is learning. Explain each command in one plain line before running it.
 - Days follow `users.time_zone` (saved from the browser on first sign-in);
   `setTimeZone()` in stats.ts. Never use `Date#getDate()`/`setHours()` for
   day math: use stats.ts helpers.
-- Hours, streaks and achievements are calculated in `src/lib/stats.ts`,
-  never stored (SPEC.md rule).
+- Hours, streaks and achievements are calculated in `src/lib/stats.ts` and
+  `src/lib/achievements.ts` (Recap), never stored (SPEC.md rule).
+  Achievements count sessions up to the one on screen; "this week" there is
+  Monday–Sunday. Demo link with all three: `/recap/recent5`.
 - The database schema lives in `supabase/migrations/` (one SQL file per
   change, never edit one that's been pushed: add a new one). Every table has
   row-level security: people only see their own rows. The app doesn't talk
