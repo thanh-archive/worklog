@@ -9,12 +9,16 @@ import "./settings.css";
 
 // Settings. For now: the admin's Sync now for the shared Explore questions.
 export function Settings() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   return (
     <div className="wl-page wl-settings-page">
       <AppHeader current={null} border />
       <main className="wl-settings">
         <h1 className="wl-h1">Settings</h1>
+        <div className="wl-settings-row">
+          <div className="wl-settings-value">{user?.email}</div>
+          <button type="button" className="wl-btn wl-btn-secondary wl-settings-button" onClick={signOut}>Sign out</button>
+        </div>
         {isAdmin(user?.email) && <ExploreSync />}
       </main>
     </div>

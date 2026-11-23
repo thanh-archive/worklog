@@ -61,16 +61,52 @@
   transition: background 0.15s ease;
 }
 .wl-row:hover { background: var(--color-fill-hover); }
-.wl-explore-row,
-.wl-explore-row:hover {
+/* Explore row (design/Home.html): link · ⓘ button · rest of the row */
+.wl-explore-row { position: relative; display: flex; align-items: center; }
+.wl-explore-link,
+.wl-explore-link:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px;
+  padding: 14px 0 14px 16px;
   color: var(--color-text);
   text-decoration: none;
 }
-.wl-explore-name { flex: 1; font-size: var(--text-md); font-weight: 500; }
+.wl-explore-name { font-size: var(--text-md); font-weight: 500; }
+.wl-explore-info {
+  width: 32px;
+  height: 32px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wl-explore-info:hover,
+.wl-explore-info.is-open { background: var(--color-fill-hover-strong); }
+.wl-explore-info:hover { color: var(--color-text); }
+.wl-explore-rest { flex: 1; align-self: stretch; }
+.wl-explore-tip {
+  position: fixed;
+  z-index: 30;
+  width: 300px;
+  padding: 16px 18px;
+  background: var(--color-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.wl-explore-tip-title { font-size: var(--text-md); font-weight: 500; color: var(--color-text); margin-bottom: 6px; }
+.wl-explore-tip p { margin: 0; }
+.wl-explore-tip p + p { margin-top: 10px; }
+.wl-explore-tip a { color: var(--color-link-inline); }
 .wl-list-divider { height: 1px; background: var(--color-border-subtle); }
 
 .wl-project-row {

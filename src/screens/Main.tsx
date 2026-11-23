@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
-import { DiceIcon } from "../components/DiceIcon";
+import { ExploreRow } from "../components/ExploreRow";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
 import { formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
@@ -99,10 +99,7 @@ export function Main() {
           {full && <div className="wl-in wl-full-note">10 of 10. Tick a project to finish it and free a slot.</div>}
 
           <div className="wl-project-list">
-            <Link to="/surprise" className="wl-row wl-explore-row">
-              <DiceIcon />
-              <span className="wl-explore-name">Explore</span>
-            </Link>
+            <ExploreRow />
             <div className="wl-list-divider" />
             {activeProjects.map((p, i) => {
               const on = finishing === p.id;
