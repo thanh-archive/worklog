@@ -144,6 +144,7 @@ export function fullData(): AppData {
     sessions: buildSessions(),
     questions: questions.map((q) => ({ ...q })),
     lastSync: { finishedAt: Date.now() - 2 * MIN, status: "ok", added: 2, updated: 1, archived: 0 },
+    syncProblem: null,
   };
 }
 

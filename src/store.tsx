@@ -3,13 +3,16 @@
 // src/fakeData.ts, kept in memory and reset on refresh.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as db from "./data";
-import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type AppData, type Session } from "./data";
+import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type Account, type AppData, type Session } from "./data";
 import { browserTimeZone, setTimeZone } from "./lib/stats";
 import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer";
 import { useAuth } from "./useAuth";
 import { StoreContext, type DataMode, type Store } from "./useStore";
 
-const EMPTY: AppData = { projects: [], sessions: [], questions: [], lastSync: null };
+const EMPTY: AppData = { projects: [], sessions: [], questions: [], lastSync: null, syncProblem: null };
+
+// Demo mode's pretend settings (nothing is saved or sent).
+const DEMO_ACCOUNT: Account = { userId: "demo", githubConnected: true, githubRepo: "demo/vault", questionsPath: "Questions.md" };
 
 // Demo data is only bundled into `npm run dev`; real builds leave it out.
 const loadDemo: () => Promise<AppData> = import.meta.env.DEV
@@ -27,6 +30,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [stopped, setStopped] = useState<Session | null>(null);
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
   const [endedAway, setEndedAway] = useState<string | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
 
   const key = user ? `${mode}:${user.id}` : null;
   const [reloads, setReloads] = useState(0);
@@ -94,11 +98,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!key) return;
     let current = true;
-    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone(), running: null })) : loadData())
+    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone(), running: null, account: DEMO_ACCOUNT })) : loadData())
       .then((loaded) => {
         if (!current) return;
         setTimeZone(loaded.timeZone); // SPEC.md: days start at midnight in this zone
-        setData({ projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions, lastSync: loaded.lastSync });
+        setData({
+          projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions,
+          lastSync: loaded.lastSync, syncProblem: loaded.syncProblem,
+        });
+        setAccount(loaded.account);
         setRunning(loaded.running); // a timer still going comes back
         setLoadedFor(key);
       })
@@ -124,6 +132,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLoadedFor(null);
       setError(null);
       setEndedAway(null);
+      setAccount(null);
       setRunning(null);
       setStopped(null);
       setLastSavedId(null);
@@ -217,6 +226,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lastSavedId,
     endedAway,
     ackEndedAway: () => setEndedAway(null),
+
+    account,
+    // These wait for the server and throw a readable message if it fails;
+    // Settings shows it next to the button.
+    saveGithubSettings: async (repo, path) => {
+      if (!account) return;
+      if (mode === "real") await db.saveGithubSettings(account.userId, repo, path);
+      setAccount({ ...account, githubRepo: repo, questionsPath: path });
+    },
+    connectGithub: async (installationId, code) => {
+      if (mode !== "real") throw new Error("Demo data: nothing is sent to GitHub.");
+      const result = await db.connectGithub(installationId, code);
+      setAccount((a) => (a ? { ...a, githubConnected: true } : a));
+      return result;
+    },
+    syncNow: async () => {
+      if (mode !== "real") return { status: "no_change" };
+      const result = await db.syncNow();
+      setReloads((n) => n + 1); // new questions and the sync time show up
+      return result;
+    },
   };
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

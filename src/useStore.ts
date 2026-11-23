@@ -1,6 +1,6 @@
 // Read the app's memory from any screen: const { sessions } = useStore();
 import { createContext, useContext, useEffect, useState } from "react";
-import type { AppData, Outcome, Session } from "./data";
+import type { Account, AppData, Outcome, Session, SyncResult } from "./data";
 import type { RunningSession } from "./lib/timer";
 
 // "real" = your Supabase data. "demo" = src/fakeData.ts, dev-only.
@@ -30,6 +30,11 @@ export type Store = AppData & {
   // minutes, e.g. the laptop slept). The app then opens Finish for it.
   endedAway: string | null;
   ackEndedAway: () => void;
+  // Question sync (Settings). account is null until loaded.
+  account: Account | null;
+  saveGithubSettings: (repo: string | null, path: string) => Promise<void>;
+  connectGithub: (installationId: string, code: string) => Promise<{ account: string; repos: string[] }>;
+  syncNow: () => Promise<SyncResult>;
 };
 
 export const StoreContext = createContext<Store | null>(null);

@@ -93,6 +93,9 @@
   border-radius: 50%;
   background: var(--heat-3);
 }
+.wl-sync-dot.is-problem { background: var(--badge-missed-fg); }
+.wl-sync-problem,
+.wl-sync-problem:hover { display: flex; align-items: center; gap: 8px; color: var(--color-text-tertiary); }
 .wl-palette-button {
   width: 30px;
   height: 30px;

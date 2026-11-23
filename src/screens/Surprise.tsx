@@ -71,11 +71,14 @@ function EmptyInbox() {
           <div className="wl-surprise-card">
             <div className="wl-surprise-title">Your Inbox is empty</div>
             <p className="wl-surprise-empty">
-              Surprise me picks articles and topics from your vault’s Inbox folder. Connecting your
-              Obsidian vault comes in a later update.
+              Surprise me picks articles and topics from your vault’s Inbox. Connect your Obsidian vault in
+              Settings, and its questions show up here after the next sync.
             </p>
           </div>
-          <Link to="/" className="wl-btn wl-btn-primary wl-start-on-this">Back to home</Link>
+          <div className="wl-surprise-actions">
+            <Link to="/settings" className="wl-btn wl-btn-primary wl-start-on-this">Open Settings</Link>
+          </div>
+          <Link to="/" className="wl-back-home">Back to home</Link>
         </div>
       </div>
     </div>

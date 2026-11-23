@@ -1,15 +1,11 @@
 // Tests for the session heartbeat functions (migration *_session_heartbeat.sql).
 //
-// Runs the real migration files in PGlite, a small Postgres that runs inside
-// Node. Supabase's own parts (auth.users, auth.uid(), the anon and
-// authenticated roles) are stood in for below. The pg_cron schedule isn't
-// run here: PGlite has no scheduler.
-import { PGlite } from "@electric-sql/pglite";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// Runs the real migration files in PGlite (see db.ts). The pg_cron schedule
+// isn't run here: PGlite has no scheduler.
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+import { freshDb, runAs } from "./db";
 
-const MIGRATIONS = join(import.meta.dirname, "..", "migrations");
 const ANN = "00000000-0000-0000-0000-00000000000a";
 const BO = "00000000-0000-0000-0000-00000000000b";
 const PROJECT = "00000000-0000-0000-0000-0000000000f1";
@@ -18,20 +14,7 @@ const BO_PROJECT = "00000000-0000-0000-0000-0000000000f2";
 let db: PGlite;
 
 beforeEach(async () => {
-  db = new PGlite();
-  await db.exec(`
-    create role anon; create role authenticated;
-    create schema auth;
-    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
-    create function auth.uid() returns uuid language sql stable
-      as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-    grant usage on schema public, auth to anon, authenticated;
-    grant execute on function auth.uid() to anon, authenticated;
-  `);
-  for (const file of readdirSync(MIGRATIONS).sort()) {
-    if (file.includes("schedule_end_stale_sessions")) continue; // needs pg_cron
-    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  }
+  db = await freshDb();
   await db.exec(`
     insert into auth.users values ('${ANN}', 'ann@example.test', '{}'), ('${BO}', 'bo@example.test', '{}');
     insert into public.projects (id, user_id, name) values ('${PROJECT}', '${ANN}', 'Thesis'), ('${BO_PROJECT}', '${BO}', 'Bo''s project');
@@ -62,17 +45,7 @@ async function endStale(): Promise<number> {
   return (await db.query<{ n: number }>("select public.end_stale_sessions() as n")).rows[0].n;
 }
 
-// Run SQL as a signed-in person (or not signed in), then switch back.
-async function as<T>(who: string | null, sql: string): Promise<T[] | string> {
-  await db.exec(`select set_config('request.jwt.claim.sub', '${who ?? ""}', false); set role ${who ? "authenticated" : "anon"};`);
-  try {
-    return (await db.query<T>(sql)).rows;
-  } catch (e) {
-    return (e as Error).message;
-  } finally {
-    await db.exec("reset role;");
-  }
-}
+const as = <T>(who: string | null, sql: string) => runAs<T>(db, who, sql);
 
 const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 
