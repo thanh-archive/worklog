@@ -103,11 +103,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id && p.finishedAt === null ? { ...p, finishedAt: at } : p)) }));
       persist(() => db.finishProject(id, at));
     },
-    markQuestionShown: (id) =>
+    markQuestionShown: (id) => {
       setData((d) => ({
         ...d,
         questions: d.questions.map((q) => (q.id === id ? { ...q, timesShown: q.timesShown + 1, lastShownAt: Date.now() } : q)),
-      })),
+      }));
+      persist(() => db.markQuestionShown(id));
+    },
 
     running,
     startSession: ({ projectId, questionId, goal }) => {

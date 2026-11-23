@@ -208,3 +208,11 @@ export async function saveOutcome(id: string, outcome: Outcome | null, output: s
 export async function deleteSession(id: string) {
   check(await supabase.from("sessions").delete().eq("id", id).select("id"));
 }
+
+// ---------------------------------------------------------------- questions
+
+// Surprise me showed a question: +1 to times_shown, last_shown_at = now.
+// The database does the +1 itself, so two tabs can't lose a count.
+export async function markQuestionShown(id: string) {
+  check(await supabase.rpc("mark_question_shown", { p_question_id: id }));
+}

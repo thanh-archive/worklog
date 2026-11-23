@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { Blobs } from "../components/Blobs";
 import { DiceIcon } from "../components/DiceIcon";
@@ -24,7 +24,7 @@ export function Surprise() {
   }, [pickedId, markQuestionShown]);
 
   const live = questions.filter((q) => q.archivedAt === null);
-  if (live.length === 0) return <Navigate to="/" replace />;
+  if (live.length === 0) return <EmptyInbox />;
   const question = questions.find((q) => q.id === pickedId);
 
   return (
@@ -54,6 +54,28 @@ export function Surprise() {
             )}
           </div>
           <Link to="/" className="wl-back-home">Back to home</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// No live questions yet (the Obsidian sync comes later).
+function EmptyInbox() {
+  return (
+    <div className="wl-page is-display">
+      <Blobs />
+      <div className="wl-page-content">
+        <AppHeader current="track" glass />
+        <div className="wl-surprise">
+          <div className="wl-surprise-card">
+            <div className="wl-surprise-title">Your Inbox is empty</div>
+            <p className="wl-surprise-empty">
+              Surprise me picks articles and topics from your vault’s Inbox folder. Connecting your
+              Obsidian vault comes in a later update.
+            </p>
+          </div>
+          <Link to="/" className="wl-btn wl-btn-primary wl-start-on-this">Back to home</Link>
         </div>
       </div>
     </div>
