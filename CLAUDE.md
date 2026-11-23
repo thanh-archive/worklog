@@ -29,9 +29,15 @@ The user is learning. Explain each command in one plain line before running it.
   the tokens.
 - Screens live in `src/screens/`, one `.tsx` + `.css` each. Shared pieces
   (header, blobs, calendar, bars) live in `src/components/`.
-- **All fake data is in `src/fakeData.ts`.** Screens read it through
-  `useStore()` (`src/useStore.ts`); `src/store.tsx` holds in-memory changes
-  and resets on refresh. To add a database, replace fakeData + store.
+- **All real reads and writes go through `src/data.ts`** (Supabase). Screens
+  never call Supabase; they use `useStore()` (`src/useStore.ts`), and
+  `src/store.tsx` calls data.ts. Writes are optimistic, run in order, and on
+  failure show an error and reload.
+- `src/fakeData.ts` is dev-only **demo mode** (dev switch: Real | Demo). Real
+  builds don't include it.
+- Days follow `users.time_zone` (saved from the browser on first sign-in);
+  `setTimeZone()` in stats.ts. Never use `Date#getDate()`/`setHours()` for
+  day math: use stats.ts helpers.
 - Hours, streaks and achievements are calculated in `src/lib/stats.ts`,
   never stored (SPEC.md rule).
 - The database schema lives in `supabase/migrations/` (one SQL file per
@@ -50,14 +56,14 @@ The user is learning. Explain each command in one plain line before running it.
 - First-Day shows on Home while there are no sessions.
 - `/privacy` is public: it must stay visible when signed out. Keep it
   outside `<RequireSignIn>`.
-- Dev-only switch (bottom-left, `npm run dev` only) flips between
-  "Has data" and "Empty".
+- Dev-only switch (bottom-left, `npm run dev` only) flips between your real
+  data and demo data.
 - Database: tables created on the Supabase project (users, projects,
   questions, sessions, sync_runs) by the first migration.
-- Google sign-in is built; screens still show fake data (not the database).
-- Not built: reading/writing real data, saving,
-  Log Edit/Delete, Connect GitHub, question sync, the job that ends
-  abandoned sessions.
+- Real data: projects, sessions, questions (read + times shown), sync_runs
+  (read). Stop saves ended_at; Save adds outcome/output; Discard deletes.
+- Not built: Log Edit/Delete, Connect GitHub, question sync, the heartbeat
+  (last_ping_at) and the job that ends abandoned sessions.
 
 ## Commands
 
