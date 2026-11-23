@@ -90,6 +90,7 @@
   --text-md: 15px;
   --text-lg: 20px;
   --text-hero: 52px; /* the line on the sign-in screen */
+  --size-logo-signin: 24px; /* the logo next to "Worklog" on sign-in */
   --text-timer: 200px;
   /* Goal text shrinks as it gets longer (see goalFontSize in GoalStep.tsx) */
   --goal-size-1: 64px;

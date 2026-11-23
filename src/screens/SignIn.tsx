@@ -26,7 +26,10 @@ export function SignIn() {
       <Blobs palette={0} />
       <div className="wl-page-content">
         <main className="wl-signin">
-          <div className="wl-signin-name">Worklog</div>
+          <div className="wl-signin-name">
+            <img src="/logo.svg" alt="" className="wl-signin-logo" />
+            Worklog
+          </div>
           <h1 className="wl-signin-line">A focus tracker for work and learning.</h1>
           <div className="wl-signin-actions">
             <button type="button" className="wl-signin-google" onClick={signIn} disabled={busy} aria-busy={busy}>
