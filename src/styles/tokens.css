@@ -91,6 +91,7 @@
   --space-header-y: 20px;
   /* Left and right padding of the header and both columns. One value, so their edges line up. */
   --space-edge: 40px;
+  --width-reading: 560px; /* text-only pages, like Privacy */
 
   /* Radii */
   --radius-pill: 999px;

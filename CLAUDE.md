@@ -44,6 +44,8 @@ The user is learning. Explain each command in one plain line before running it.
 - Built (fake data): Home, First-Day, Track (goal + running), Finish, Saved,
   Recap, Surprise, Log. Routes are in `src/App.tsx`.
 - First-Day shows on Home while there are no sessions.
+- `/privacy` is public: it must stay visible when signed out. When sign-in
+  is added, keep this route outside the sign-in check.
 - Dev-only switch (bottom-left, `npm run dev` only) flips between
   "Has data" and "Empty".
 - Database: tables created on the Supabase project (users, projects,

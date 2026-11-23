@@ -3,6 +3,7 @@ import { DevSwitch } from "./components/DevSwitch";
 import { Finish } from "./screens/Finish";
 import { Home } from "./screens/Home";
 import { Log } from "./screens/Log";
+import { Privacy } from "./screens/Privacy";
 import { Recap } from "./screens/Recap";
 import { Saved } from "./screens/Saved";
 import { Surprise } from "./screens/Surprise";
@@ -26,6 +27,8 @@ export default function App() {
           <Route path="/recap/:id" element={<Recap />} />
           <Route path="/surprise" element={<Surprise />} />
           <Route path="/log" element={<Log />} />
+          {/* Public: must work when signed out. Keep outside any sign-in check. */}
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         {/* Only while developing (npm run dev); left out of real builds. */}
