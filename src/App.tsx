@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AuthProvider } from "./auth";
 import { DevSwitch } from "./components/DevSwitch";
+import { EndedAwayRedirect } from "./components/EndedAwayRedirect";
 import { ErrorNote } from "./components/ErrorNote";
 import { RequireSignIn } from "./components/RequireSignIn";
 import { Finish } from "./screens/Finish";
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <ErrorNote />
+          <EndedAwayRedirect />
           {/* Only while developing (npm run dev); left out of real builds. */}
           {import.meta.env.DEV && <DevSwitch />}
         </BrowserRouter>

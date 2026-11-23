@@ -8,7 +8,7 @@
 // they're always calculated from sessions (see src/lib/stats.ts).
 import { browserTimeZone } from "./lib/stats";
 import type { RunningSession } from "./lib/timer";
-import { supabase } from "./lib/supabase";
+import { supabase, SUPABASE_KEY, SUPABASE_URL } from "./lib/supabase";
 
 export type Outcome = "hit" | "partly" | "missed";
 
@@ -39,8 +39,12 @@ export type Session = {
   pausedSeconds: number;
   outcome: Outcome | null;
   output: string | null;
-  endReason: "stopped" | "tab_closed";
+  endReason: EndReason;
 };
+
+// stopped = Stop pressed. tab_closed = ended as the tab closed.
+// timeout = no ping for 3 minutes, ended by the database.
+export type EndReason = "stopped" | "tab_closed" | "timeout";
 
 export type SyncRun = {
   finishedAt: number;
@@ -87,7 +91,7 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data
 type SessionRow = {
   id: string; project_id: string | null; question_id: string | null; goal: string | null;
   started_at: string; ended_at: string | null; paused_at: string | null; paused_seconds: number;
-  outcome: Outcome | null; output: string | null; end_reason: "stopped" | "tab_closed" | null;
+  outcome: Outcome | null; output: string | null; end_reason: EndReason | null;
 };
 
 export type Loaded = AppData & {
@@ -181,22 +185,27 @@ export async function startSession(s: RunningSession) {
 }
 
 // Pause sets paused_at. Resume clears it and adds the paused time to paused_seconds.
-export async function savePause(s: RunningSession) {
-  check(await supabase.from("sessions").update({
+// Returns false if the session had already ended (see sessionEndedElsewhere).
+export async function savePause(s: RunningSession): Promise<boolean> {
+  const rows = check(await supabase.from("sessions").update({
     paused_at: s.pausedAt === null ? null : iso(s.pausedAt),
     paused_seconds: Math.round(s.pausedMs / 1000),
-  }).eq("id", s.id).select("id"));
+  }).eq("id", s.id).is("ended_at", null).select("id"));
+  return rows.length > 0;
 }
 
 // Stop: the clock stops now, so ended_at is saved right away (a refresh on
-// the Finish screen can't keep the timer running).
-export async function stopSession(s: Session) {
-  check(await supabase.from("sessions").update({
+// the Finish screen can't keep the timer running). Only an open session is
+// stopped: if the database already ended it, its times stay and this
+// returns false.
+export async function stopSession(s: Session): Promise<boolean> {
+  const rows = check(await supabase.from("sessions").update({
     ended_at: iso(s.endedAt),
     paused_at: null,
     paused_seconds: s.pausedSeconds,
     end_reason: "stopped",
-  }).eq("id", s.id).select("id"));
+  }).eq("id", s.id).is("ended_at", null).select("id"));
+  return rows.length > 0;
 }
 
 // Finish → Save session: how it went and what you produced.
@@ -215,4 +224,47 @@ export async function deleteSession(id: string) {
 // The database does the +1 itself, so two tabs can't lose a count.
 export async function markQuestionShown(id: string) {
   check(await supabase.rpc("mark_question_shown", { p_question_id: id }));
+}
+
+// ---------------------------------------------------------------- heartbeat
+
+// "Still here." Sets last_ping_at to the database's clock. Returns false if
+// the session has already ended (no ping for 3 minutes, or ended elsewhere).
+export async function pingSession(id: string): Promise<boolean> {
+  return check(await supabase.rpc("ping_session", { p_session_id: id })) === true;
+}
+
+// One session as saved, or null if it's gone (discarded in another tab).
+export async function getSession(id: string): Promise<{ open: boolean; session: Session } | null> {
+  const rows = check(await supabase.from("sessions")
+    .select("id, project_id, question_id, goal, started_at, ended_at, paused_at, paused_seconds, outcome, output, end_reason")
+    .eq("id", id).limit(1)) as SessionRow[];
+  if (!rows[0]) return null;
+  return { open: rows[0].ended_at === null, session: toSession(rows[0]) };
+}
+
+// The tab is closing: ask the database to end the session now (best effort;
+// the 5-minute job is the backup). A normal request would be cancelled as
+// the page goes away, so this uses fetch's `keepalive`, which lets it finish
+// after the tab is gone. It needs the sign-in token at hand, so it's kept
+// here as it changes.
+let accessToken: string | null = null;
+supabase.auth.onAuthStateChange((_event, session) => {
+  accessToken = session?.access_token ?? null;
+});
+
+export function endSessionOnClose(id: string) {
+  if (!accessToken) return;
+  fetch(`${SUPABASE_URL}/rest/v1/rpc/end_my_session`, {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_session_id: id }),
+  }).catch(() => {
+    // Nothing to do: the scheduled job will end it within minutes.
+  });
 }

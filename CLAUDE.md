@@ -62,8 +62,12 @@ The user is learning. Explain each command in one plain line before running it.
   questions, sessions, sync_runs) by the first migration.
 - Real data: projects, sessions, questions (read + times shown), sync_runs
   (read). Stop saves ended_at; Save adds outcome/output; Discard deletes.
-- Not built: Log Edit/Delete, Connect GitHub, question sync, the heartbeat
-  (last_ping_at) and the job that ends abandoned sessions.
+- Heartbeat: the store pings `ping_session` every 60 s while a session is
+  open; tab close calls `end_my_session` (keepalive fetch); pg_cron runs
+  `end_stale_sessions()` every 5 min. end_reason: stopped | tab_closed |
+  timeout. A session ended by the database opens Finish with a note.
+- Database tests (`supabase/tests/`) run the real migrations in PGlite.
+- Not built: Log Edit/Delete, Connect GitHub, question sync.
 
 ## Commands
 

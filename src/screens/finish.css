@@ -115,3 +115,10 @@
 }
 .wl-save-button { padding: 13px 28px; }
 .wl-discard-button { padding: 8px; }
+.wl-finish-away {
+  margin: 10px 0 0;
+  max-width: 440px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}

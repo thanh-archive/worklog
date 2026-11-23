@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { Blobs } from "../components/Blobs";
 import type { Outcome } from "../data";
-import { formatClock, formatLongDate, formatTimeRange, sessionSeconds } from "../lib/stats";
+import { formatClock, formatLongDate, formatTime, formatTimeRange, sessionSeconds } from "../lib/stats";
 import { useSessionName, useStore } from "../useStore";
 import "./finish.css";
 
@@ -47,6 +47,12 @@ export function Finish() {
             <div className="wl-finish-when">
               {formatTimeRange(stopped.startedAt, stopped.endedAt)} · {formatLongDate(stopped.startedAt)}
             </div>
+            {stopped.endReason !== "stopped" && (
+              <p className="wl-finish-away" role="status">
+                This session ended on its own at {formatTime(stopped.endedAt)}, the last time Worklog heard from
+                this tab. You can still add how it went.
+              </p>
+            )}
           </div>
 
           <section aria-label="Session details" className="wl-finish-card">
