@@ -302,3 +302,45 @@ export function syncNow() {
 export function syncStatus() {
   return callFunction<SyncStatus>("sync-questions", { action: "status" });
 }
+
+// ---------------------------------------------------------------- settings
+
+// Settings → Time zone. Days start at midnight in this zone (SPEC.md).
+export async function saveTimeZone(userId: string, timeZone: string) {
+  check(await supabase.from("users").update({ time_zone: timeZone }).eq("id", userId).select("id"));
+}
+
+// ---------------------------------------------------------------- calendar feed
+
+// Your private calendar link is /cal/<token>.ics on this site. The token is
+// long and random and lives on the server; anyone with the link can see your
+// finished sessions, so it's only made when you ask for it.
+export type CalendarFeed = { token: string; google: boolean };
+
+// Your feed, or null if you haven't made one (create = make it now).
+export async function myCalendarFeed(create: boolean): Promise<CalendarFeed | null> {
+  const rows = check(await supabase.rpc("my_calendar_feed", { p_create: create })) as CalendarFeed[];
+  return rows[0] ?? null;
+}
+
+// "Add to Google Calendar": remember you added it (for the "Showing" state).
+export async function markCalendarInGoogle(): Promise<CalendarFeed> {
+  const rows = check(await supabase.rpc("mark_calendar_in_google")) as CalendarFeed[];
+  return rows[0];
+}
+
+// "Stop showing": a new token, so every old link returns nothing.
+export async function replaceCalendarToken(): Promise<CalendarFeed> {
+  const rows = check(await supabase.rpc("replace_calendar_token")) as CalendarFeed[];
+  return rows[0];
+}
+
+export function calendarFeedUrl(token: string): string {
+  return `${window.location.origin}/cal/${token}.ics`;
+}
+
+// Google Calendar's "add calendar from URL" page, filled in with the feed.
+export function googleSubscribeUrl(feedUrl: string): string {
+  const webcal = feedUrl.replace(/^https?:/, "webcal:");
+  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+}

@@ -16,6 +16,7 @@
   --color-text: #1d1d1f;
   --color-text-secondary: #45454a;
   --color-button-primary-bg: #1d1d1f;
+  --color-button-primary-hover: #000;
   --color-button-primary-text: #fff;
   --color-button-secondary-bg: #f2f2f4;
   --color-link: #0071e3;
@@ -43,6 +44,9 @@
   --color-bar-zero: #e5e5ea;
   --color-border-subtle: rgba(0, 0, 0, 0.06);
   --color-border-input: rgba(0, 0, 0, 0.16);
+  --color-border-select: rgba(0, 0, 0, 0.14); /* Settings' time zone menu */
+  --color-border-readonly: rgba(0, 0, 0, 0.12); /* Settings' calendar link field */
+  --color-status-on: oklch(0.6 0.15 150); /* "Showing in Google Calendar" dot */
   --color-check-ring: rgba(0, 0, 0, 0.3);
   --color-card-glass: rgba(255, 255, 255, 0.88);
   --color-card-glass-soft: rgba(255, 255, 255, 0.82);

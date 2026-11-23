@@ -225,7 +225,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     account,
     // These wait for the server and throw a readable message if it fails;
-    // Settings shows it next to the button.
+    // Settings shows it next to the control.
+    saveTimeZone: async (timeZone) => {
+      if (!account) return;
+      if (mode === "real") await db.saveTimeZone(account.userId, timeZone);
+      setTimeZone(timeZone); // every day, date and streak now uses it
+      setAccount({ ...account, timeZone });
+    },
     syncNow: async () => {
       if (mode !== "real") return { status: "no_change" };
       const result = await db.syncNow();

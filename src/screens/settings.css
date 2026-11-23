@@ -1,51 +1,178 @@
-/* Settings (no design file: built from the shared header, text and buttons) */
-.wl-settings-page { overflow: auto; }
+/* Settings (design/Settings.html) */
+.wl-settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
 .wl-settings {
-  width: 100%;
-  max-width: calc(var(--width-reading) + 2 * var(--space-edge));
-  padding: 56px var(--space-edge) 72px;
+  width: 640px;
+  max-width: calc(100% - 2 * var(--space-edge));
+  min-height: 100%;
+  padding: 48px 0 40px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 36px;
 }
-.wl-settings-section { display: flex; flex-direction: column; gap: 20px; }
-.wl-settings-hint {
-  margin: 6px 0 0;
+.wl-settings-title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.wl-settings-section { display: flex; flex-direction: column; gap: 12px; }
+.wl-settings-heading {
+  margin: 0;
   font-size: var(--text-sm);
-  line-height: 1.5;
+  font-weight: 500;
   color: var(--color-text-tertiary);
+}
+.wl-settings-heading-row { display: flex; align-items: center; gap: 8px; }
+.wl-settings-chip {
+  font-size: var(--text-2xs);
+  color: var(--color-text-secondary);
+  background: var(--color-fill);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* Cards */
+.wl-settings-card {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--color-border-subtle);
 }
 .wl-settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--color-border-subtle);
 }
-.wl-settings-label { font-size: var(--text-xs); color: var(--color-text-tertiary); }
-.wl-settings-value {
+.wl-settings-card.wl-settings-row { padding: 14px 18px; }
+.wl-settings-calendar .wl-settings-row { gap: 20px; }
+.wl-settings-account {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  font-size: var(--text-md);
+  gap: 14px;
+  padding: 16px 18px;
 }
-.wl-settings-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-fill-strong); }
-.wl-settings-dot.is-on { background: var(--heat-3); }
-.wl-settings-button { flex: none; padding: 9px 18px; font-size: var(--text-sm); }
-.wl-settings-button:disabled { opacity: 0.5; cursor: default; }
-.wl-settings-form {
+.wl-settings-initial {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.wl-settings-who { flex: 1; min-width: 0; }
+.wl-settings-name { display: block; font-size: var(--text-md); font-weight: 500; }
+.wl-settings-sub { font-size: var(--text-sm); color: var(--color-text-tertiary); margin-top: 2px; line-height: 1.45; }
+.wl-settings-account .wl-settings-sub { margin-top: 0; }
+.wl-settings-error { font-size: var(--text-sm); color: var(--badge-missed-fg); margin-top: 4px; line-height: 1.45; }
+
+/* Buttons: 1 = dark pill, 2 = grey pill */
+.wl-settings-btn1,
+.wl-settings-btn2 {
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.wl-settings-btn1 {
+  padding: 9px 18px;
+  background: var(--color-button-primary-bg);
+  color: var(--color-button-primary-text);
+}
+.wl-settings-btn1:hover:not(:disabled) { background: var(--color-button-primary-hover); }
+.wl-settings-btn2 {
+  padding: 7px 14px;
+  background: var(--color-fill);
+  color: var(--color-text);
+}
+.wl-settings-btn2:hover:not(:disabled) { background: var(--color-fill-hover-strong); }
+.wl-settings-btn1:disabled,
+.wl-settings-btn2:disabled { cursor: default; opacity: 0.6; }
+
+/* Time zone */
+.wl-settings-select {
+  flex: none;
+  max-width: 50%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-select);
+  background: var(--color-bg);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+.wl-settings-select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Calendar */
+.wl-settings-calendar {
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--color-border-subtle);
 }
-.wl-settings-field { display: flex; flex-direction: column; gap: 6px; }
-.wl-settings-field .wl-input { flex: none; }
-.wl-settings-actions { display: flex; justify-content: flex-end; }
-.wl-settings-note { margin: -8px 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
-.wl-settings-note.is-error,
-.wl-settings-problem { color: var(--badge-missed-fg); }
-.wl-settings-problem { margin-top: 4px; font-size: var(--text-xs); max-width: 380px; line-height: 1.45; }
+.wl-settings-on { display: flex; align-items: center; gap: 8px; }
+.wl-settings-on-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-status-on); }
+.wl-settings-divider { height: 1px; background: var(--color-border-subtle); }
+.wl-settings-linkbtn {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link-inline);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.wl-settings-linkbtn:hover:not(:disabled) { text-decoration: underline; }
+.wl-settings-linkbtn:disabled { color: var(--color-text-tertiary); cursor: default; }
+.wl-settings-other { display: flex; flex-direction: column; gap: 10px; }
+.wl-settings-other .wl-settings-sub { margin-top: 0; }
+.wl-settings-copy { display: flex; gap: 8px; }
+.wl-settings-link {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-readonly);
+  background: var(--color-surface-side);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+.wl-settings-copybtn {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-fill);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.wl-settings-copybtn:hover:not(:disabled) { background: var(--color-fill-hover-strong); }
+
+/* Footer */
+.wl-settings-footer {
+  margin-top: auto;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+.wl-settings-footer a { color: var(--color-link-inline); }

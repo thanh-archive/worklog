@@ -31,6 +31,7 @@ export type Store = AppData & {
   endedAway: string | null;
   ackEndedAway: () => void;
   account: Account | null; // null until loaded
+  saveTimeZone: (timeZone: string) => Promise<void>;
   // Admin only (the server checks): sync the shared questions.
   syncNow: () => Promise<SyncResult>;
   syncStatus: () => Promise<SyncStatus>;
