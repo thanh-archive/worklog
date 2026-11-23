@@ -181,6 +181,13 @@ describe("who can run what", () => {
     expect(await runAs(db, ANN, "select public.queue_question_syncs()")).toMatch(/permission denied/);
   });
 
+  it("the sync function's role can read the questions and the log, and write the log", async () => {
+    await seed(1);
+    expect(await runAs(db, "service_role", "select count(*)::int as n from public.questions")).toEqual([{ n: 1 }]);
+    expect(await runAs(db, "service_role", "insert into public.sync_runs (status) values ('no_change') returning status")).toEqual([{ status: "no_change" }]);
+    expect(await runAs(db, "service_role", "select status from public.sync_runs")).toEqual([{ status: "no_change" }]);
+  });
+
   it("nobody reads the sync log directly", async () => {
     await apply({ adds: [{ text: "A", topic: "T" }], by: ANN });
     expect(await runAs(db, ANN, "select * from public.sync_runs")).toMatch(/permission denied/);
