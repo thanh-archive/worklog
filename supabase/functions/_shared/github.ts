@@ -1,7 +1,7 @@
 // Talking to GitHub as the Worklog GitHub App (read-only, one repo).
 //
 // 1. appJwt: a 9-minute token signed with the app's private key
-// 2. installationToken: trades it for a token for one installation, limited
+// 2. installationToken: trades it for a token for the installation, limited
 //    to one repo and read-only file access
 // 3. readFile: downloads one file's text
 // GitHub docs: "Authenticating as a GitHub App installation".
@@ -97,39 +97,4 @@ export async function readFile(token: string, repo: string, path: string): Promi
   if (res.status === 404) throw new GitHubError(`${path} wasn't found in ${repo}.`, 404);
   if (!res.ok) throw new GitHubError(`Couldn't read ${path}: GitHub said ${res.status}.`, res.status);
   return await res.text();
-}
-
-// ------------------------------------------------------- user (connect flow)
-
-// Trades the one-time code GitHub sends back after install for a short-lived
-// token that acts as the GitHub user (used only to check what they own).
-export async function userTokenFromCode(clientId: string, clientSecret: string, code: string): Promise<string> {
-  const res = await fetch("https://github.com/login/oauth/access_token", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "User-Agent": HEADERS["User-Agent"] },
-    body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || !json.access_token) {
-    throw new GitHubError("GitHub didn't accept the sign-in code. Try Connect GitHub again.", 401);
-  }
-  return json.access_token as string;
-}
-
-// The installations of this app that the GitHub user can access.
-export async function userInstallations(userToken: string): Promise<{ id: number; app_id: number; account: { login: string } }[]> {
-  const res = await fetch(`${API}/user/installations?per_page=100`, {
-    headers: { ...HEADERS, Authorization: `Bearer ${userToken}` },
-  });
-  if (!res.ok) throw new GitHubError(`Couldn't list your GitHub installations: GitHub said ${res.status}.`, res.status);
-  return (await res.json()).installations ?? [];
-}
-
-// Repos ("owner/name") one installation can see, as that user.
-export async function installationRepos(userToken: string, installationId: number): Promise<string[]> {
-  const res = await fetch(`${API}/user/installations/${installationId}/repositories?per_page=100`, {
-    headers: { ...HEADERS, Authorization: `Bearer ${userToken}` },
-  });
-  if (!res.ok) return [];
-  return ((await res.json()).repositories ?? []).map((r: { full_name: string }) => r.full_name);
 }

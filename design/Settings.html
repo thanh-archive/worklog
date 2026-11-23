@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#fff;-webkit-font-smoothing:antialiased}
+a{color:#0066cc;text-decoration:none}a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+@keyframes wl-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.wl-in{animation:wl-in .3s ease both}
+.wl-btn2{transition:background .15s ease}.wl-btn2:hover{background:#e8e8ed!important}
+.wl-btn1{transition:background .15s ease}.wl-btn1:hover{background:#000!important}
+.wl-nav a:hover{text-decoration:none;color:#1d1d1f}
+@media (prefers-reduced-motion:reduce){.wl-in{animation:none}}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 40px;border-bottom:1px solid rgba(0,0,0,.06)">
+    <div style="font-weight:600;font-size:15px;letter-spacing:-.01em;width:220px">Worklog</div>
+    <nav aria-label="Main" class="wl-nav" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:9px"><a href="Home-v2.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Home</a><a href="Track-Goal.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Track</a><a href="Log.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Log</a></nav>
+    <div style="width:220px;display:flex;align-items:center;justify-content:flex-end"><a href="Settings.dc.html" aria-current="page" aria-label="Settings" title="Settings" style="width:30px;height:30px;border-radius:999px;background:#1d1d1f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;text-decoration:none">T</a></div>
+  </div>
+
+  <div style="flex:1;overflow:hidden;display:flex;justify-content:center">
+    <div style="width:640px;padding:48px 0 40px;display:flex;flex-direction:column;gap:36px">
+      <h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em">Settings</h1>
+
+      <section aria-labelledby="wl-s-acc" style="display:flex;flex-direction:column;gap:12px">
+        <h2 id="wl-s-acc" style="margin:0;font-size:13px;font-weight:500;color:#6e6e73">Account</h2>
+        <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)">
+          <div aria-hidden="true" style="width:40px;height:40px;border-radius:999px;background:#f2f2f4;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500">T</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;font-weight:500">Thanh Hoang</div>
+            <div style="font-size:13px;color:#6e6e73">thanhhoang.works@gmail.com</div>
+          </div>
+          <button type="button" class="wl-btn2" style="padding:7px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#1d1d1f;font:inherit;font-size:13px;font-weight:500;cursor:pointer">Sign out</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)">
+          <div>
+            <label for="wl-tz" style="display:block;font-size:15px;font-weight:500">Time zone</label>
+            <div style="font-size:13px;color:#6e6e73;margin-top:2px">Decides which day a session counts toward.</div>
+          </div>
+          <select id="wl-tz" style="height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(0,0,0,.14);background:#fff;font:inherit;font-size:13px;color:#1d1d1f">
+            <option>America/New_York</option>
+            <option>America/Los_Angeles</option>
+            <option>Asia/Ho_Chi_Minh</option>
+          </select>
+        </div>
+      </section>
+
+      <section aria-labelledby="wl-s-cal" style="display:flex;flex-direction:column;gap:12px">
+        <h2 id="wl-s-cal" style="margin:0;font-size:13px;font-weight:500;color:#6e6e73">Calendar</h2>
+        <div style="padding:18px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:14px">
+          <sc-if value="{{ calOff }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:20px">
+              <div>
+                <div style="font-size:15px;font-weight:500">Show your sessions in Google Calendar</div>
+                <div style="font-size:13px;color:#6e6e73;margin-top:2px;line-height:1.45">Each finished session appears as an event, titled with your goal.</div>
+              </div>
+              <button type="button" class="wl-btn1" onClick="{{ addCal }}" style="flex:none;padding:9px 18px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer">Add to Google Calendar</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ calOn }}" hint-placeholder-val="{{ false }}">
+            <div class="wl-in" style="display:flex;align-items:center;justify-content:space-between;gap:20px">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:oklch(0.6 0.15 150)"></span>Showing in Google Calendar</div>
+                <div style="font-size:13px;color:#6e6e73;margin-top:2px;line-height:1.45">New sessions appear within a few hours. Google decides the timing.</div>
+              </div>
+              <button type="button" class="wl-btn2" onClick="{{ stopCal }}" style="flex:none;padding:7px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#1d1d1f;font:inherit;font-size:13px;font-weight:500;cursor:pointer">Stop showing</button>
+            </div>
+          </sc-if>
+          <div style="height:1px;background:rgba(0,0,0,.06)"></div>
+          <button type="button" onClick="{{ toggleOther }}" aria-expanded="{{ otherExp }}" aria-controls="wl-other" style="align-self:flex-start;padding:2px 0;border:0;background:transparent;color:#0066cc;font:inherit;font-size:13px;cursor:pointer">Use Apple Calendar or Outlook?</button>
+          <sc-if value="{{ otherOpen }}" hint-placeholder-val="{{ false }}">
+            <div id="wl-other" class="wl-in" style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;color:#6e6e73;line-height:1.45">Copy this link, then add it in your calendar app as a subscribed calendar.</div>
+              <div style="display:flex;gap:8px">
+                <label for="wl-link" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Calendar link</label>
+                <input id="wl-link" type="text" readonly="readonly" value="https://worklog-gamma-murex.vercel.app/cal/8f3k2q.ics" style="flex:1;min-width:0;height:34px;box-sizing:border-box;padding:0 10px;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#fbfbfd;font:inherit;font-size:13px;color:#45454a">
+                <button type="button" class="wl-btn2" onClick="{{ copy }}" style="flex:none;padding:0 14px;height:34px;border:0;border-radius:8px;background:#f2f2f4;color:#1d1d1f;font:inherit;font-size:13px;font-weight:500;cursor:pointer">{{ copyLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+
+      <sc-if value="{{ isThanh }}" hint-placeholder-val="{{ false }}"><section aria-labelledby="wl-s-q" style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h2 id="wl-s-q" style="margin:0;font-size:13px;font-weight:500;color:#6e6e73">Explore questions</h2>
+          <span style="font-size:11px;color:#45454a;background:#f2f2f4;padding:2px 8px;border-radius:999px">Admin</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06)">
+          <div>
+            <div style="font-size:15px;font-weight:500">Synced from your vault</div>
+            <div style="font-size:13px;color:#6e6e73;margin-top:2px">{{ syncLabel }}</div>
+          </div>
+          <button type="button" class="wl-btn2" onClick="{{ sync }}" disabled="{{ syncing }}" style="padding:7px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#1d1d1f;font:inherit;font-size:13px;font-weight:500;cursor:pointer">{{ syncBtn }}</button>
+        </div>
+      </section></sc-if>
+
+      <div style="font-size:12px;color:#6e6e73;margin-top:auto">To delete your account, email <a href="mailto:thanhhoang.works@gmail.com">thanhhoang.works@gmail.com</a> · <a href="#">Privacy</a></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;isThanh&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
+class Component extends DCLogic {
+  state = { cal: false, other: false, copied: false, syncing: false, synced: false };
+  renderVals() {
+    const st = this.state;
+    return {
+      calOff: !st.cal, calOn: st.cal,
+      addCal: () => this.setState({ cal: true }),
+      stopCal: () => this.setState({ cal: false }),
+      otherOpen: st.other, otherExp: st.other ? 'true' : 'false',
+      toggleOther: () => this.setState(x => ({ other: !x.other })),
+      copyLabel: st.copied ? 'Copied' : 'Copy',
+      copy: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); },
+      isThanh: this.props.isThanh ?? false,
+      syncLabel: st.syncing ? 'Syncing…' : st.synced ? 'Last synced just now · 3 added, 1 archived' : 'Last synced 2 hours ago · every 2 days',
+      syncBtn: st.syncing ? 'Syncing…' : 'Sync now',
+      syncing: st.syncing,
+      sync: () => { this.setState({ syncing: true }); setTimeout(() => this.setState({ syncing: false, synced: true }), 1400); }
+    };
+  }
+}
+</script>
+</body>
+</html>

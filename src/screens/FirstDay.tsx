@@ -43,7 +43,7 @@ export function FirstDay() {
         <div className="wl-side wl-first-side">
           <div>
             <h2 className="wl-h2">Get set up</h2>
-            <div className="wl-first-hint">Three steps. About a minute.</div>
+            <div className="wl-first-hint">Two steps. About a minute.</div>
           </div>
           <ol className="wl-steps">
             <li>
@@ -91,20 +91,6 @@ export function FirstDay() {
 
             <li>
               <span className="wl-step-num">2</span>
-              <div className="wl-step-body">
-                <div className="wl-step-title-row is-start">
-                  <div className="wl-step-title">Connect your Obsidian vault</div>
-                  <span className="wl-optional">Optional</span>
-                </div>
-                <div className="wl-step-sub">
-                  Surprise me picks articles and topics from your vault’s Inbox folder. Worklog reads only that folder, through GitHub.
-                </div>
-                <Link to="/settings" className="wl-connect">Connect GitHub</Link>
-              </div>
-            </li>
-
-            <li>
-              <span className="wl-step-num">3</span>
               <div className="wl-step-body">
                 <div className="wl-step-title">Start your first session</div>
                 <div className="wl-step-sub">30 minutes turns today green.</div>

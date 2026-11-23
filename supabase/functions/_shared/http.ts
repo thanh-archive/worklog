@@ -27,13 +27,14 @@ export function adminClient(): SupabaseClient {
   return createClient(env("SUPABASE_URL"), key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-// The signed-in person making this request, from their sign-in token.
-export async function signedInUserId(req: Request, admin: SupabaseClient): Promise<string | null> {
+// The signed-in person making this request, from their sign-in token
+// (checked with Supabase Auth, so it can't be made up).
+export async function signedInUser(req: Request, admin: SupabaseClient): Promise<{ id: string; email: string | null } | null> {
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const { data, error } = await admin.auth.getUser(token);
   if (error || !data.user) return null;
-  return data.user.id;
+  return { id: data.user.id, email: data.user.email?.toLowerCase() ?? null };
 }
 
 // Compares two secrets without leaking how much of them matched.

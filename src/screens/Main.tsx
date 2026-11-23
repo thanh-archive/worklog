@@ -5,14 +5,14 @@ import { HeatCalendar } from "../components/HeatCalendar";
 import { DiceIcon } from "../components/DiceIcon";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
-import { formatAgo, formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
+import { formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./main.css";
 
 const WEEKS = 26;
 
 export function Main() {
-  const { sessions, activeProjects, lastSync, syncProblem, addProject, finishProject } = useStore();
+  const { sessions, activeProjects, addProject, finishProject } = useStore();
   const now = useNow(30_000);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -48,13 +48,6 @@ export function Main() {
       <AppHeader
         current="home"
         border
-        right={
-          syncProblem ? (
-            <Link to="/settings" className="wl-sync-problem"><span className="wl-sync-dot is-problem" />Inbox sync stopped</Link>
-          ) : (
-            lastSync && (<><span className="wl-sync-dot" />Inbox synced {formatAgo(lastSync.finishedAt, now)}</>)
-          )
-        }
       />
       <div className="wl-split">
         <div className="wl-split-main wl-home-main">

@@ -60,7 +60,7 @@ export function Surprise() {
   );
 }
 
-// No live questions yet (the Obsidian sync comes later).
+// No live questions in the shared list yet.
 function EmptyInbox() {
   return (
     <div className="wl-page is-display">
@@ -71,14 +71,11 @@ function EmptyInbox() {
           <div className="wl-surprise-card">
             <div className="wl-surprise-title">Your Inbox is empty</div>
             <p className="wl-surprise-empty">
-              Surprise me picks articles and topics from your vault’s Inbox. Connect your Obsidian vault in
-              Settings, and its questions show up here after the next sync.
+              Explore picks random questions you can look into. Have one to add? Email{" "}
+              <a href="mailto:thanhhoang.works@gmail.com">thanhhoang.works@gmail.com</a>.
             </p>
           </div>
-          <div className="wl-surprise-actions">
-            <Link to="/settings" className="wl-btn wl-btn-primary wl-start-on-this">Open Settings</Link>
-          </div>
-          <Link to="/" className="wl-back-home">Back to home</Link>
+          <Link to="/" className="wl-btn wl-btn-primary wl-start-on-this">Back to home</Link>
         </div>
       </div>
     </div>
