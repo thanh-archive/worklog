@@ -33,7 +33,6 @@ export function Surprise() {
       <div className="wl-page-content">
         <AppHeader current="track" glass />
         <div className="wl-surprise">
-          <div className="wl-surprise-kicker">Surprise pick · from {live.length} items in Inbox</div>
           <div className="wl-surprise-card">
             {question && (
               <>
