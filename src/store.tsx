@@ -1,31 +1,70 @@
-// The app's memory while it's open. It starts from src/fakeData.ts and keeps
-// changes (new projects, saved sessions) until you refresh. Nothing is saved.
-import { useState, type ReactNode } from "react";
-import { emptyData, fullData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type AppData, type Session } from "./fakeData";
+// The app's data while it's open. In real mode it comes from Supabase
+// through src/data.ts; in demo mode (dev switch, npm run dev only) from
+// src/fakeData.ts, kept in memory and reset on refresh.
+import { useEffect, useState, type ReactNode } from "react";
+import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type AppData, type Session } from "./data";
 import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer";
+import { useAuth } from "./useAuth";
 import { StoreContext, type DataMode, type Store } from "./useStore";
 
+const EMPTY: AppData = { projects: [], sessions: [], questions: [], lastSync: null };
+
+// Demo data is only bundled into `npm run dev`; real builds leave it out.
+const loadDemo: () => Promise<AppData> = import.meta.env.DEV
+  ? () => import("./fakeData").then((m) => m.fullData())
+  : async () => EMPTY;
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<DataMode>("full");
-  const [data, setData] = useState<AppData>(fullData);
+  const { user } = useAuth();
+  const [mode, setModeState] = useState<DataMode>("real");
+  const [data, setData] = useState<AppData>(EMPTY);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null); // "<mode>:<user id>" once loaded
+  const [error, setError] = useState<string | null>(null);
   const [palette, setPalette] = useState(0);
   const [running, setRunning] = useState<RunningSession | null>(null);
   const [stopped, setStopped] = useState<Session | null>(null);
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
+
+  const key = user ? `${mode}:${user.id}` : null;
+
+  // Load whenever the signed-in person or the mode changes.
+  useEffect(() => {
+    if (!key) return;
+    let current = true;
+    (mode === "demo" ? loadDemo() : loadData())
+      .then((loaded) => {
+        if (!current) return;
+        setData({ projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions, lastSync: loaded.lastSync });
+        setLoadedFor(key);
+      })
+      .catch((e: Error) => {
+        if (!current) return;
+        setError(`Couldn’t load your data: ${e.message}`);
+        setLoadedFor(key); // show the app anyway, with the error on top
+      });
+    return () => {
+      current = false;
+    };
+  }, [key, mode]);
 
   const activeProjects = data.projects.filter((p) => p.finishedAt === null);
 
   const store: Store = {
     ...data,
     mode,
-    // Dev switch: start over with the chosen data set.
+    // Dev switch: start over with the chosen data.
     setMode: (m) => {
       setModeState(m);
-      setData(m === "full" ? fullData() : emptyData());
+      setData(EMPTY);
+      setLoadedFor(null);
+      setError(null);
       setRunning(null);
       setStopped(null);
       setLastSavedId(null);
     },
+    ready: key !== null && loadedFor === key,
+    error,
+    dismissError: () => setError(null),
     activeProjects,
     palette,
     nextPalette: () => setPalette((p) => (p + 1) % PALETTE_COUNT),
@@ -33,7 +72,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addProject: (name) => {
       const clean = name.trim().slice(0, 60);
       if (!clean || activeProjects.length >= MAX_ACTIVE_PROJECTS) return false;
-      const project = { id: `p${Date.now()}`, name: clean, createdAt: Date.now(), finishedAt: null };
+      const project = { id: crypto.randomUUID(), name: clean, createdAt: Date.now(), finishedAt: null };
       setData((d) => ({ ...d, projects: [project, ...d.projects] }));
       return true;
     },
@@ -55,7 +94,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const s = resume(running, now); // a pause still going counts as paused time
       const worked = elapsedSeconds(s, now);
       setStopped({
-        id: `s${now}`,
+        id: crypto.randomUUID(),
         projectId: s.projectId,
         questionId: s.questionId,
         goal: s.goal || null,
@@ -87,4 +126,3 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
-

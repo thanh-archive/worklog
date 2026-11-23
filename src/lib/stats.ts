@@ -1,6 +1,6 @@
 // Calculations from SPEC.md §3, plus text formats. Nothing here is stored;
 // it's all worked out from sessions every time.
-import type { Session } from "../fakeData";
+import type { Session } from "../data";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

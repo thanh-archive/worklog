@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { OutcomeBadge } from "../components/OutcomeBadge";
-import type { Session } from "../fakeData";
+import type { Session } from "../data";
 import {
   addDays, formatClock, formatDayHeading, formatHM, formatLongDate, formatTimeRange,
   sessionSeconds, sessionsBetween, startOfDay, startOfWeek, totalSeconds,

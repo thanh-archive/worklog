@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
 import { WeekBars } from "../components/WeekBars";
-import { MAX_ACTIVE_PROJECTS } from "../fakeData";
+import { MAX_ACTIVE_PROJECTS } from "../data";
 import { formatLongDate } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./firstday.css";

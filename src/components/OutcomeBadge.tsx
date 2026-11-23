@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Outcome } from "../fakeData";
+import type { Outcome } from "../data";
 
 const OUTCOME_LABEL: Record<Outcome, string> = { hit: "Hit", partly: "Partly", missed: "Missed" };
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { Blobs } from "../components/Blobs";
-import type { Outcome } from "../fakeData";
+import type { Outcome } from "../data";
 import { formatClock, formatLongDate, formatTimeRange, sessionSeconds } from "../lib/stats";
 import { useSessionName, useStore } from "../useStore";
 import "./finish.css";

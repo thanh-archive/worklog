@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AuthProvider } from "./auth";
 import { DevSwitch } from "./components/DevSwitch";
+import { ErrorNote } from "./components/ErrorNote";
 import { RequireSignIn } from "./components/RequireSignIn";
 import { Finish } from "./screens/Finish";
 import { Home } from "./screens/Home";
@@ -39,6 +40,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <ErrorNote />
           {/* Only while developing (npm run dev); left out of real builds. */}
           {import.meta.env.DEV && <DevSwitch />}
         </BrowserRouter>

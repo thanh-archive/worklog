@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Session } from "../fakeData";
+import type { Session } from "../data";
 import { calendarWeeks, dayKey, heatLevel, monthLabels, secondsByDay, type CalendarDay } from "../lib/stats";
 
 type Props = {

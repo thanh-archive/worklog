@@ -2,7 +2,7 @@
 // - pick from live (not archived) questions
 // - skip anything shown in the last 24 hours
 // - weights: never shown = 3, shown before = 1
-import type { Question } from "../fakeData";
+import type { Question } from "../data";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router";
 import { useStore, type DataMode } from "../useStore";
 
-// Dev-only: flip between "has data" and "empty" (empty shows First-Day).
+// Dev-only: flip between your real Supabase data and the demo data in
+// src/fakeData.ts (lots of history, for checking the designs).
 // App.tsx only renders this when running `npm run dev`, never in a real build.
 export function DevSwitch() {
   const { mode, setMode } = useStore();
@@ -12,9 +13,9 @@ export function DevSwitch() {
   };
   return (
     <div className="wl-dev" role="group" aria-label="Dev data switch">
-      <span>Dev data</span>
-      <button type="button" aria-pressed={mode === "full"} onClick={() => pick("full")}>Has data</button>
-      <button type="button" aria-pressed={mode === "empty"} onClick={() => pick("empty")}>Empty</button>
+      <span>Data</span>
+      <button type="button" aria-pressed={mode === "real"} onClick={() => pick("real")}>Real</button>
+      <button type="button" aria-pressed={mode === "demo"} onClick={() => pick("demo")}>Demo</button>
     </div>
   );
 }

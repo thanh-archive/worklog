@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Session } from "../fakeData";
+import type { Session } from "../data";
 import { formatHours, weekBars } from "../lib/stats";
 
 type Props = {

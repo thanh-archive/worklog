@@ -1,56 +1,13 @@
-// ALL fake data lives in this file. Every screen gets its data from here
-// (through src/store.tsx). Later, this file gets swapped for the real database.
+// Demo mode only: a made-up user about six months in, so the designs can be
+// checked with lots of data. Used only behind the dev switch (npm run dev);
+// real builds never load this file. Real data comes from src/data.ts.
 //
 // Shapes follow SPEC.md's data model. Times are milliseconds (Date.now() style).
 // Streaks, hours and totals are NOT stored here: SPEC.md says they're always
 // calculated from sessions (see src/lib/stats.ts). The day-by-day history
 // below is what creates the sessions, and so the streak.
 
-export type Outcome = "hit" | "partly" | "missed";
-
-export type Project = {
-  id: string;
-  name: string; // up to 60 characters
-  createdAt: number;
-  finishedAt: number | null; // null = active
-};
-
-export type Question = {
-  id: string;
-  text: string;
-  topic: string;
-  timesShown: number;
-  lastShownAt: number | null;
-  archivedAt: number | null; // null = live
-};
-
-export type Session = {
-  id: string;
-  projectId: string | null; // set for project sessions
-  questionId: string | null; // set for Explore sessions
-  goal: string | null;
-  startedAt: number;
-  endedAt: number;
-  pausedSeconds: number;
-  outcome: Outcome | null;
-  output: string | null;
-  endReason: "stopped" | "tab_closed";
-};
-
-export type SyncRun = {
-  finishedAt: number;
-  status: "ok" | "no_change" | "stopped_big_change" | "failed";
-  added: number;
-  updated: number;
-  archived: number;
-};
-
-export type AppData = {
-  projects: Project[];
-  sessions: Session[];
-  questions: Question[];
-  lastSync: SyncRun | null;
-};
+import type { AppData, Outcome, Project, Question, Session } from "./data";
 
 // ---------------------------------------------------------------- helpers
 
@@ -180,7 +137,7 @@ function buildSessions(): Session[] {
 
 // ---------------------------------------------------------------- the two data sets
 
-// "Has data": a regular user, about six months in.
+// The demo data set.
 export function fullData(): AppData {
   return {
     projects: projects.map((p) => ({ ...p })),
@@ -190,11 +147,4 @@ export function fullData(): AppData {
   };
 }
 
-// "Empty": a brand-new user. Home shows First-Day.
-export function emptyData(): AppData {
-  return { projects: [], sessions: [], questions: [], lastSync: null };
-}
-
-export const MAX_ACTIVE_PROJECTS = 10;
-export const PALETTE_COUNT = 10;
 export { DAY };

@@ -1,13 +1,17 @@
 // Read the app's memory from any screen: const { sessions } = useStore();
 import { createContext, useContext, useEffect, useState } from "react";
-import type { AppData, Outcome, Session } from "./fakeData";
+import type { AppData, Outcome, Session } from "./data";
 import type { RunningSession } from "./lib/timer";
 
-export type DataMode = "full" | "empty";
+// "real" = your Supabase data. "demo" = src/fakeData.ts, dev-only.
+export type DataMode = "real" | "demo";
 
 export type Store = AppData & {
   mode: DataMode;
   setMode: (m: DataMode) => void;
+  ready: boolean; // false while the first load is in progress
+  error: string | null; // last failed read or write, shown to the user
+  dismissError: () => void;
   activeProjects: AppData["projects"];
   palette: number;
   nextPalette: () => void;

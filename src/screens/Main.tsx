@@ -4,7 +4,7 @@ import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
 import { DiceIcon } from "../components/DiceIcon";
 import { WeekBars } from "../components/WeekBars";
-import { MAX_ACTIVE_PROJECTS } from "../fakeData";
+import { MAX_ACTIVE_PROJECTS } from "../data";
 import {
   addDays, calendarWeeks, currentStreak, formatAgo, formatHours, formatLongDate,
   sessionsBetween, startOfDay, startOfWeek, totalSeconds,

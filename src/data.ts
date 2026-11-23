@@ -1,0 +1,128 @@
+// The app's real data: every read and write to Supabase goes through this
+// file. Screens never call Supabase directly; they use useStore(), and the
+// store calls the functions here. (src/fakeData.ts is only the dev-only
+// "demo mode".)
+//
+// Shapes follow SPEC.md's data model, with times as milliseconds
+// (Date.now() style). Totals, streaks and hours are NOT here: SPEC.md says
+// they're always calculated from sessions (see src/lib/stats.ts).
+import { supabase } from "./lib/supabase";
+
+export type Outcome = "hit" | "partly" | "missed";
+
+export type Project = {
+  id: string;
+  name: string; // up to 60 characters
+  createdAt: number;
+  finishedAt: number | null; // null = active
+};
+
+export type Question = {
+  id: string;
+  text: string;
+  topic: string;
+  timesShown: number;
+  lastShownAt: number | null;
+  archivedAt: number | null; // null = live
+};
+
+// A finished session (ended_at is set).
+export type Session = {
+  id: string;
+  projectId: string | null; // set for project sessions
+  questionId: string | null; // set for Explore sessions
+  goal: string | null;
+  startedAt: number;
+  endedAt: number;
+  pausedSeconds: number;
+  outcome: Outcome | null;
+  output: string | null;
+  endReason: "stopped" | "tab_closed";
+};
+
+export type SyncRun = {
+  finishedAt: number;
+  status: "ok" | "no_change" | "stopped_big_change" | "failed";
+  added: number;
+  updated: number;
+  archived: number;
+};
+
+export type AppData = {
+  projects: Project[];
+  sessions: Session[];
+  questions: Question[];
+  lastSync: SyncRun | null;
+};
+
+export const MAX_ACTIVE_PROJECTS = 10;
+export const PALETTE_COUNT = 10;
+
+// ---------------------------------------------------------------- helpers
+
+const ms = (t: string | null) => (t === null ? null : Date.parse(t));
+
+// Throw Supabase's error so the store can show it.
+function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+// Supabase returns at most 1,000 rows per request, so read in pages.
+async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const size = 1000;
+  const rows: T[] = [];
+  for (let from = 0; ; from += size) {
+    const batch = check(await page(from, from + size - 1));
+    rows.push(...batch);
+    if (batch.length < size) return rows;
+  }
+}
+
+// ---------------------------------------------------------------- reading
+
+type SessionRow = {
+  id: string; project_id: string | null; question_id: string | null; goal: string | null;
+  started_at: string; ended_at: string | null; paused_at: string | null; paused_seconds: number;
+  outcome: Outcome | null; output: string | null; end_reason: "stopped" | "tab_closed" | null;
+};
+
+export type Loaded = AppData & {
+  openSessions: SessionRow[]; // ended_at still empty (a timer running)
+};
+
+// Everything the signed-in person can see. Row-level security limits every
+// query to their own rows, so no "where user_id = …" is needed.
+export async function loadData(): Promise<Loaded> {
+  const [projects, questions, sessions, syncRuns] = await Promise.all([
+    readAll((a, b) => supabase.from("projects").select("id, name, created_at, finished_at").order("created_at", { ascending: false }).range(a, b)),
+    readAll((a, b) => supabase.from("questions").select("id, text, topic, times_shown, last_shown_at, archived_at").order("created_at").range(a, b)),
+    readAll<SessionRow>((a, b) =>
+      supabase.from("sessions")
+        .select("id, project_id, question_id, goal, started_at, ended_at, paused_at, paused_seconds, outcome, output, end_reason")
+        .order("started_at").range(a, b),
+    ),
+    supabase.from("sync_runs").select("finished_at, status, added, updated, archived").order("finished_at", { ascending: false }).limit(1).then(check),
+  ]);
+
+  return {
+    projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: ms(p.created_at)!, finishedAt: ms(p.finished_at) })),
+    questions: questions.map((q) => ({
+      id: q.id, text: q.text, topic: q.topic, timesShown: q.times_shown,
+      lastShownAt: ms(q.last_shown_at), archivedAt: ms(q.archived_at),
+    })),
+    sessions: sessions.filter((s) => s.ended_at !== null).map(toSession),
+    openSessions: sessions.filter((s) => s.ended_at === null),
+    lastSync: syncRuns[0]
+      ? { finishedAt: ms(syncRuns[0].finished_at)!, status: syncRuns[0].status, added: syncRuns[0].added, updated: syncRuns[0].updated, archived: syncRuns[0].archived }
+      : null,
+  };
+}
+
+function toSession(s: SessionRow): Session {
+  return {
+    id: s.id, projectId: s.project_id, questionId: s.question_id, goal: s.goal,
+    startedAt: ms(s.started_at)!, endedAt: ms(s.ended_at)!, pausedSeconds: s.paused_seconds,
+    outcome: s.outcome, output: s.output, endReason: s.end_reason ?? "stopped",
+  };
+}

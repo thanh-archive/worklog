@@ -3,7 +3,7 @@ import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
 import { OutcomeBadge } from "../components/OutcomeBadge";
 import { WeekBars } from "../components/WeekBars";
-import type { Session } from "../fakeData";
+import type { Session } from "../data";
 import {
   addDays, currentStreak, formatClock, formatHM, formatHours, formatLongDate, formatTimeRange,
   lastStreakAtLeast, ordinal, sessionSeconds, sessionsBetween, sessionsOnDay, startOfDay, startOfWeek, totalSeconds,
