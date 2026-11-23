@@ -1,6 +1,7 @@
 // Read the app's memory from any screen: const { sessions } = useStore();
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Account, AppData, Outcome, Session, SyncResult, SyncStatus } from "./data";
+import type { SessionEdit } from "./lib/sessionEdit";
 import type { RunningSession } from "./lib/timer";
 
 // "real" = your Supabase data. "demo" = src/fakeData.ts, dev-only.
@@ -26,6 +27,11 @@ export type Store = AppData & {
   saveSession: (outcome: Outcome | null, output: string) => string | null;
   discardSession: () => void;
   lastSavedId: string | null;
+  // Log: edit a finished session (returns an error message, or null), delete
+  // it, and undo a delete.
+  editSession: (id: string, edit: SessionEdit) => string | null;
+  deleteSession: (id: string) => Session | null;
+  undoDelete: (session: Session) => void;
   // Set when the database ended the open session on its own (no ping for 3
   // minutes, e.g. the laptop slept). The app then opens Finish for it.
   endedAway: string | null;
