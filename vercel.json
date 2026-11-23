@@ -1,3 +1,9 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/cal/:token([0-9a-f]{64}).ics",
+      "destination": "https://rhzxcwsqqahkwirwdnmb.supabase.co/functions/v1/calendar-feed?token=:token"
+    },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
