@@ -62,6 +62,7 @@ export const PALETTE_COUNT = 10;
 // ---------------------------------------------------------------- helpers
 
 const ms = (t: string | null) => (t === null ? null : Date.parse(t));
+const iso = (t: number) => new Date(t).toISOString();
 
 // Throw Supabase's error so the store can show it.
 function check<T>({ data, error }: { data: T | null; error: { message: string } | null }): T {
@@ -140,4 +141,17 @@ function toSession(s: SessionRow): Session {
     startedAt: ms(s.started_at)!, endedAt: ms(s.ended_at)!, pausedSeconds: s.paused_seconds,
     outcome: s.outcome, output: s.output, endReason: s.end_reason ?? "stopped",
   };
+}
+
+// ---------------------------------------------------------------- projects
+
+// The id is made in the browser, so the screen can show the project at once.
+// The database also enforces SPEC.md's rules: 1–60 characters, at most 10
+// active, and a finished project can't be reopened.
+export async function createProject(p: { id: string; name: string }) {
+  check(await supabase.from("projects").insert({ id: p.id, name: p.name }).select("id"));
+}
+
+export async function finishProject(id: string, at: number) {
+  check(await supabase.from("projects").update({ finished_at: iso(at) }).eq("id", id).is("finished_at", null).select("id"));
 }

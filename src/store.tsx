@@ -1,7 +1,8 @@
 // The app's data while it's open. In real mode it comes from Supabase
 // through src/data.ts; in demo mode (dev switch, npm run dev only) from
 // src/fakeData.ts, kept in memory and reset on refresh.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import * as db from "./data";
 import { loadData, MAX_ACTIVE_PROJECTS, PALETTE_COUNT, type AppData, type Session } from "./data";
 import { browserTimeZone, setTimeZone } from "./lib/stats";
 import { elapsedSeconds, pause, resume, type RunningSession } from "./lib/timer";
@@ -27,8 +28,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
 
   const key = user ? `${mode}:${user.id}` : null;
+  const [reloads, setReloads] = useState(0);
 
-  // Load whenever the signed-in person or the mode changes.
+  // Real mode: send a write to Supabase. Writes go one after another, in the
+  // order they happened (start before pause before stop). If one fails, show
+  // the error and reload, so the screen matches what's really saved.
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  function persist(write: () => Promise<unknown>) {
+    if (mode !== "real") return;
+    writes.current = writes.current
+      .then(write)
+      .then(() => undefined)
+      .catch((e: Error) => {
+        setError(`Couldn’t save: ${e.message}`);
+        setReloads((n) => n + 1);
+      });
+  }
+
+  // Load whenever the signed-in person or the mode changes (or after a failed save).
   useEffect(() => {
     if (!key) return;
     let current = true;
@@ -47,7 +64,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       current = false;
     };
-  }, [key, mode]);
+  }, [key, mode, reloads]);
 
   const activeProjects = data.projects.filter((p) => p.finishedAt === null);
 
@@ -76,10 +93,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!clean || activeProjects.length >= MAX_ACTIVE_PROJECTS) return false;
       const project = { id: crypto.randomUUID(), name: clean, createdAt: Date.now(), finishedAt: null };
       setData((d) => ({ ...d, projects: [project, ...d.projects] }));
+      persist(() => db.createProject(project));
       return true;
     },
-    finishProject: (id) =>
-      setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id ? { ...p, finishedAt: Date.now() } : p)) })),
+    // ✓ marks a project finished. There's no way back (SPEC.md: no reopen).
+    finishProject: (id) => {
+      const at = Date.now();
+      setData((d) => ({ ...d, projects: d.projects.map((p) => (p.id === id && p.finishedAt === null ? { ...p, finishedAt: at } : p)) }));
+      persist(() => db.finishProject(id, at));
+    },
     markQuestionShown: (id) =>
       setData((d) => ({
         ...d,
