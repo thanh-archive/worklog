@@ -26,6 +26,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [running, setRunning] = useState<RunningSession | null>(null);
   const [stopped, setStopped] = useState<Session | null>(null);
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
+  const [endedAway, setEndedAway] = useState<string | null>(null);
 
   const key = user ? `${mode}:${user.id}` : null;
   const [reloads, setReloads] = useState(0);
@@ -44,6 +45,50 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setReloads((n) => n + 1);
       });
   }
+
+  // The database says this session already ended (no ping for 3 minutes,
+  // or ended in another tab). Take its saved times and open Finish for it,
+  // so an outcome and output can still be added.
+  async function sessionEndedElsewhere(id: string) {
+    const found = await db.getSession(id);
+    setRunning((r) => (r?.id === id ? null : r));
+    if (found && !found.open) {
+      setStopped(found.session);
+      setEndedAway(id);
+    } else if (!found) {
+      setStopped((s) => (s?.id === id ? null : s)); // discarded elsewhere
+    }
+  }
+
+  // Heartbeat (real mode, while a session is open, running or paused):
+  // - ping every 60 seconds, and right away when the tab comes back into view
+  // - as the tab closes, ask the database to end the session (best effort)
+  // Pings wait behind earlier writes, so the first one can't beat the insert.
+  const runningId = mode === "real" ? (running?.id ?? null) : null;
+  useEffect(() => {
+    if (!runningId) return;
+    const ping = () => {
+      writes.current = writes.current.then(async () => {
+        try {
+          if (!(await db.pingSession(runningId))) await sessionEndedElsewhere(runningId);
+        } catch {
+          // Offline or a hiccup: try again at the next ping.
+        }
+      });
+    };
+    const onVisible = () => document.visibilityState === "visible" && ping();
+    const onClose = () => db.endSessionOnClose(runningId);
+    const timer = setInterval(ping, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pagehide", onClose);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pagehide", onClose);
+    };
+    // sessionEndedElsewhere only uses state setters and stable refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runningId]);
 
   // Load whenever the signed-in person or the mode changes (or after a failed save).
   useEffect(() => {
@@ -78,6 +123,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setData(EMPTY);
       setLoadedFor(null);
       setError(null);
+      setEndedAway(null);
       setRunning(null);
       setStopped(null);
       setLastSavedId(null);
@@ -122,7 +168,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const now = Date.now();
       const s = running.pausedAt !== null ? resume(running, now) : pause(running, now);
       setRunning(s);
-      persist(() => db.savePause(s));
+      persist(async () => {
+        if (!(await db.savePause(s))) await sessionEndedElsewhere(s.id);
+      });
     },
     stopSession: () => {
       if (!running) return;
@@ -143,7 +191,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
       setStopped(session);
       setRunning(null);
-      persist(() => db.stopSession(session));
+      persist(async () => {
+        if (!(await db.stopSession(session))) await sessionEndedElsewhere(session.id);
+      });
     },
 
     stopped,
@@ -165,6 +215,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLastSavedId(null);
     },
     lastSavedId,
+    endedAway,
+    ackEndedAway: () => setEndedAway(null),
   };
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

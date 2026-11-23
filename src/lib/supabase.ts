@@ -13,3 +13,8 @@ if (!url || !key) {
 }
 
 export const supabase = createClient(url, key);
+
+// For the one request sent while the tab closes (see endSessionOnClose in
+// src/data.ts), which can't go through the client.
+export const SUPABASE_URL: string = url;
+export const SUPABASE_KEY: string = key;

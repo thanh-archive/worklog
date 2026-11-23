@@ -26,6 +26,10 @@ export type Store = AppData & {
   saveSession: (outcome: Outcome | null, output: string) => string | null;
   discardSession: () => void;
   lastSavedId: string | null;
+  // Set when the database ended the open session on its own (no ping for 3
+  // minutes, e.g. the laptop slept). The app then opens Finish for it.
+  endedAway: string | null;
+  ackEndedAway: () => void;
 };
 
 export const StoreContext = createContext<Store | null>(null);
