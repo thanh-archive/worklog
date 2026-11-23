@@ -1,107 +1,128 @@
-// Guardrails for the AI step (plan.ts): what we keep from the AI's answer.
+// Guardrails for the question sync (plan.ts): reading the note, and what we
+// keep from the AI's answer.
 import { describe, expect, it } from "vitest";
-import { buildPlan, fingerprint, stripLinks, type AiItem, type LiveQuestion } from "./plan";
+import {
+  buildPlan, cleanText, cleanTopic, fingerprint, parseNote, splitLines, stripLinks,
+  type AiLine, type KnownLine, type LiveQuestion,
+} from "./plan";
 
-const live: LiveQuestion[] = [
-  { id: "q1", text: "What is a moat?", topic: "VC" },
-  { id: "q2", text: "How do index funds work?", topic: "Finance" },
-  { id: "q3", text: "Why do startups fail?", topic: "VC" },
-];
-const item = (action: string, id: string | null, text: string | null = null, topic: string | null = null): AiItem =>
-  ({ action, id, text, topic });
+let ids = 0;
+const newId = () => `new-${++ids}`;
+const line = (n: number, action: AiLine["action"], extra: Partial<AiLine> = {}): AiLine =>
+  ({ n, action, text: null, question_id: null, same_as_line: null, ...extra });
+
+describe("reading the note", () => {
+  it("keeps each line with the heading it sits under", () => {
+    const note = "## VC\n- What is a moat?\n\n## Finance\n- How do index funds work?\n";
+    expect(parseNote(note)).toEqual([
+      { key: "- What is a moat?", source: "- What is a moat?", heading: "VC" },
+      { key: "- How do index funds work?", source: "- How do index funds work?", heading: "Finance" },
+    ]);
+  });
+
+  it("skips front matter, headings, blank lines, code blocks and dividers", () => {
+    const note = "---\ntags: [inbox]\n---\n# Top\n\n```\nnot a question\n```\n---\n- A real line\n";
+    expect(parseNote(note).map((l) => l.source)).toEqual(["- A real line"]);
+  });
+
+  it("keeps a repeated line once, ignoring spacing", () => {
+    expect(parseNote("- Same  line\n-   Same line\n").map((l) => l.key)).toEqual(["- Same line"]);
+  });
+});
 
 describe("no deletes", () => {
-  it("drops a 'delete' instruction: the question stays", () => {
-    const plan = buildPlan(live, [item("delete", "q1")]);
-    expect(plan).toMatchObject({ adds: [], updates: [], archives: [], ignored: 1 });
+  const live: LiveQuestion[] = [
+    { id: "q1", text: "What is a moat?", topic: "VC" },
+    { id: "q2", text: "How do index funds work?", topic: "Finance" },
+  ];
+  const known: KnownLine[] = [
+    { source_key: "- moat?", source_text: "- moat?", source_heading: "VC", question_id: "q1" },
+    { source_key: "- index funds", source_text: "- index funds", source_heading: "Finance", question_id: "q2" },
+  ];
+
+  it("a question is archived only when none of its lines are left", () => {
+    const split = splitLines(parseNote("## VC\n- moat?\n"), known, live);
+    const plan = buildPlan(split, { headings: [], lines: [] }, newId);
+    expect(plan.archives).toEqual(["q2"]);
+    expect(plan.removedKeys).toEqual(["- index funds"]);
   });
 
-  it("drops any action it doesn't know", () => {
-    const plan = buildPlan(live, [item("remove", "q1"), item("purge", "q2"), item("", "q3")]);
+  it("the AI can't archive: there's no such answer, and unknown ids are ignored", () => {
+    const split = splitLines(parseNote("## VC\n- moat?\n## Finance\n- index funds\n- new line\n"), known, live);
+    const plan = buildPlan(split, { headings: [], lines: [line(0, "duplicate", { question_id: "someone-else" })] }, newId);
     expect(plan.archives).toEqual([]);
-    expect(plan.ignored).toBe(3);
+    expect(plan.retryLater).toBe(1);
   });
 
-  it("a question the AI forgot to mention is kept, not archived", () => {
-    const plan = buildPlan(live, [item("keep", "q1")]); // nothing about q2, q3
+  it("an edited line takes over its old question instead of archiving it", () => {
+    const split = splitLines(parseNote("## VC\n- moat?\n## Finance\n- how index funds work\n"), known, live);
+    expect(split.orphans.map((q) => q.id)).toEqual(["q2"]);
+    const plan = buildPlan(split, {
+      headings: [{ heading: "Finance", topic: "Finance" }],
+      lines: [line(0, "question", { text: "How do index funds work?", question_id: "q2" })],
+    }, newId);
     expect(plan.archives).toEqual([]);
-  });
-
-  it("removing a question means archiving it", () => {
-    expect(buildPlan(live, [item("archive", "q2")]).archives).toEqual(["q2"]);
+    expect(plan.added).toEqual([]);
+    expect(plan.lines).toContainEqual({ source_key: "- how index funds work", source_text: "- how index funds work", source_heading: "Finance", question_id: "q2" });
   });
 });
 
-describe("only the person's own live questions", () => {
-  it("ignores update / archive for ids it doesn't know", () => {
-    const plan = buildPlan(live, [item("archive", "someone-else"), item("update", "nope", "x", "y"), item("archive", null)]);
-    expect(plan).toMatchObject({ updates: [], archives: [], ignored: 3 });
+describe("new lines", () => {
+  it("a clean question is added with its source line and the cleaned heading as topic", () => {
+    const split = splitLines(parseNote("## [[VC stuff]]:\n- whats a moat??\n"), [], []);
+    const plan = buildPlan(split, {
+      headings: [{ heading: "[[VC stuff]]:", topic: "Venture capital" }],
+      lines: [line(0, "question", { text: "What is an economic moat?" })],
+    }, newId);
+    expect(plan.added).toEqual([{ id: plan.added[0].id, text: "What is an economic moat?", topic: "Venture capital", source_text: "- whats a moat??" }]);
   });
 
-  it("one instruction per question: a second one is ignored", () => {
-    const plan = buildPlan(live, [item("keep", "q1"), item("archive", "q1")]);
-    expect(plan.archives).toEqual([]);
-    expect(plan.ignored).toBe(1);
-  });
-});
-
-describe("updates and adds", () => {
-  it("rewording is an update, with the new text and topic", () => {
-    const plan = buildPlan(live, [item("update", "q1", "What makes a moat durable?", "Strategy")]);
-    expect(plan.updates).toEqual([{ id: "q1", text: "What makes a moat durable?", topic: "Strategy" }]);
+  it("skipped lines are remembered as skipped, so they aren't sent again", () => {
+    const split = splitLines(parseNote("- buy milk\n"), [], []);
+    const plan = buildPlan(split, { headings: [], lines: [line(0, "skip")] }, newId);
+    expect(plan.added).toEqual([]);
+    expect(plan.lines).toEqual([{ source_key: "- buy milk", source_text: "- buy milk", source_heading: "", question_id: null }]);
   });
 
-  it("an 'update' that changes nothing isn't sent", () => {
-    expect(buildPlan(live, [item("update", "q1", "What is a moat?", "VC")]).updates).toEqual([]);
+  it("near-duplicates across sections become one question", () => {
+    const split = splitLines(parseNote("## VC\n- what's a moat\n## Strategy\n- moats, what are they?\n"), [], []);
+    const plan = buildPlan(split, {
+      headings: [],
+      lines: [line(0, "question", { text: "What is a moat?" }), line(1, "duplicate", { same_as_line: 0 })],
+    }, newId);
+    expect(plan.added).toHaveLength(1);
+    expect(plan.lines.map((l) => l.question_id)).toEqual([plan.added[0].id, plan.added[0].id]);
   });
 
-  it("an update with empty text is ignored (it would wipe the question)", () => {
-    const plan = buildPlan(live, [item("update", "q1", "   ", "VC")]);
-    expect(plan.updates).toEqual([]);
-    expect(plan.ignored).toBe(1);
+  it("the same clean text twice is one question", () => {
+    const split = splitLines(parseNote("- a\n- b\n"), [], []);
+    const plan = buildPlan(split, {
+      headings: [],
+      lines: [line(0, "question", { text: "What is a moat?" }), line(1, "question", { text: "what is a moat?" })],
+    }, newId);
+    expect(plan.added).toHaveLength(1);
   });
 
-  it("adds new questions, skipping duplicates and ones that already exist", () => {
-    const plan = buildPlan(live, [
-      item("add", null, "What is a flywheel?", "Strategy"),
-      item("add", null, "what is a FLYWHEEL?", "Strategy"),
-      item("add", null, "What is a moat?", "VC"),
-      item("add", null, "", "VC"),
-    ]);
-    expect(plan.adds).toEqual([{ text: "What is a flywheel?", topic: "Strategy" }]);
-    expect(plan.ignored).toBe(3);
-  });
-
-  it("tidies whitespace and caps very long text", () => {
-    const plan = buildPlan([], [item("add", null, `  Two\n  lines ${"x".repeat(900)}`, " Topic ")]);
-    expect(plan.adds[0].text.startsWith("Two lines x")).toBe(true);
-    expect(plan.adds[0].text).toHaveLength(500);
-    expect(plan.adds[0].topic).toBe("Topic");
+  it("a line the AI didn't answer for is tried again next sync", () => {
+    const split = splitLines(parseNote("- a\n- b\n"), [], []);
+    const plan = buildPlan(split, { headings: [], lines: [line(0, "skip")] }, newId);
+    expect(plan.retryLater).toBe(1);
+    expect(plan.lines.map((l) => l.source_key)).toEqual(["- a"]);
   });
 });
 
-describe("archive share (the database stops above 30%)", () => {
-  it("is archives ÷ live questions", () => {
-    expect(buildPlan(live, [item("archive", "q1")]).archiveShare).toBeCloseTo(1 / 3);
+describe("tidying", () => {
+  it("clean text has no links, [[ ]] or extra spacing, and isn't too long", () => {
+    expect(cleanText("What is a [[moat]]?  See https://example.com")).toBe("What is a moat? See");
+    expect(cleanText("x".repeat(300))).toHaveLength(200);
   });
 
-  it("is 0 when there are no live questions yet", () => {
-    expect(buildPlan([], [item("add", null, "First?", "T")]).archiveShare).toBe(0);
+  it("a heading becomes a topic without #, links or a trailing colon", () => {
+    expect(cleanTopic("## [[Venture capital|VC]]:")).toBe("VC");
   });
-});
 
-describe("links are ignored (v1)", () => {
-  it("keeps link text, drops addresses and embeds", () => {
-    const note = [
-      "## VC",
-      "- What is a [moat](https://example.com/moat)?",
-      "- See [[Porter's Five Forces|five forces]] and [[Network effects#Two-sided]]",
-      "- Read <https://example.com/x> and https://example.com/y later",
-      "![chart](img.png) ![[diagram.png]]",
-    ].join("\n");
-    expect(stripLinks(note)).toBe(
-      ["## VC", "- What is a moat?", "- See five forces and Network effects", "- Read  and  later", ""].join("\n"),
-    );
+  it("links keep their words and lose their addresses", () => {
+    expect(stripLinks("[moat](https://x.y) [[A|B]] [[C#D]] <https://z> https://w ![i](j)")).toBe("moat B C");
   });
 });
 

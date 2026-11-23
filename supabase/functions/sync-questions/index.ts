@@ -14,10 +14,15 @@
 //      GITHUB_REPO
 //   2. stop ('no_change') if the note's fingerprint matches the last
 //      successful sync: no AI call, no cost
-//   3. Claude Haiku 5.5 suggests keep / update / add / archive per question
-//   4. buildPlan (plan.ts) keeps only safe changes (no deletes, known ids)
+//   3. split the note into lines (plan.ts): lines the sync has handled
+//      before keep their clean question; only new or edited lines go to
+//      Claude Haiku 5.5, which turns each into a clean question, marks it
+//      a duplicate, or skips it
+//   4. buildPlan (plan.ts) keeps only safe changes (no deletes, known ids;
+//      a question is archived only when none of its lines are left)
 //   5. apply_question_sync writes them in one transaction, stops above 30%
 //      archived, and logs the run in sync_runs
+// The note itself is only ever read, never changed.
 // Failures are logged in sync_runs too, with a short reason.
 //
 // Secrets: GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY, GITHUB_INSTALLATION_ID,
@@ -30,7 +35,10 @@ import { z } from "npm:zod@4.6.7";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import { appJwt, installationToken, readFile } from "../_shared/github.ts";
 import { adminClient, CORS, env, json, sameSecret, signedInUser } from "../_shared/http.ts";
-import { buildPlan, fingerprint, stripLinks, type LiveQuestion } from "./plan.ts";
+import {
+  buildPlan, fingerprint, parseNote, splitLines,
+  type AiHeading, type AiLine, type KnownLine, type LiveQuestion, type Split,
+} from "./plan.ts";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_NOTE_CHARS = 300_000; // a very large note is refused rather than cut
@@ -126,20 +134,28 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
       return { status: "no_change" };
     }
 
-    // 3. Ask the AI what changed.
-    const { data: rows, error: qError } = await admin.from("questions").select("id, text, topic").is("archived_at", null);
+    // 3. Which lines are new or edited? Only those go to the AI.
+    const [{ data: rows, error: qError }, { data: knownRows, error: kError }] = await Promise.all([
+      admin.from("questions").select("id, text, topic").is("archived_at", null),
+      admin.from("question_lines").select("source_key, source_text, source_heading, question_id"),
+    ]);
     if (qError) throw new Error(`Couldn't read the current questions: ${qError.message}`);
-    const live = (rows ?? []) as LiveQuestion[];
-    const items = await askClaude(stripLinks(note), live);
+    if (kError) throw new Error(`Couldn't read the remembered lines: ${kError.message}`);
+    const split = splitLines(parseNote(note), (knownRows ?? []) as KnownLine[], (rows ?? []) as LiveQuestion[]);
+    const ai = split.fresh.length || split.headingsToClean.length
+      ? await askClaude(split)
+      : { headings: [], lines: [] };
 
     // 4 + 5. Keep only safe changes, then write them (the database applies
     // the 30% stop and logs the run).
-    const plan = buildPlan(live, items);
+    const plan = buildPlan(split, ai);
     const { data: applied, error: aError } = await admin.rpc("apply_question_sync", {
       p_file_hash: fileHash,
-      p_adds: plan.adds,
+      p_new: plan.added,
       p_updates: plan.updates,
       p_archives: plan.archives,
+      p_lines: plan.lines,
+      p_removed_lines: plan.removedKeys,
       p_user_id: userId,
     });
     if (aError) throw new Error(`Couldn't save the changes: ${aError.message}`);
@@ -160,57 +176,68 @@ async function sync(admin: SupabaseClient, userId: string | null): Promise<Resul
 
 // ---------------------------------------------------------------- the AI step
 
-// Flat on purpose: every instruction has the same four fields, unused ones
-// null. buildPlan checks each one; nothing here is trusted as-is.
-const Instructions = z.object({
-  items: z.array(
+// Flat on purpose: every answer has the same fields, unused ones null.
+// buildPlan checks each one; nothing here is trusted as-is.
+const Answer = z.object({
+  headings: z.array(z.object({ heading: z.string(), topic: z.string() })),
+  lines: z.array(
     z.object({
-      action: z.enum(["keep", "update", "add", "archive"]),
-      id: z.string().nullable(),
+      n: z.number().int(),
+      action: z.enum(["question", "duplicate", "skip"]),
       text: z.string().nullable(),
-      topic: z.string().nullable(),
+      question_id: z.string().nullable(),
+      same_as_line: z.number().int().nullable(),
     }),
   ),
 });
 
-const SYSTEM = `You keep a list of questions in sync with an Obsidian note.
+const SYSTEM = `You turn lines from a person's Obsidian note into clean questions that other people can read.
 
-The note is Markdown. Questions sit under headings; the heading a question sits under is its topic. A question is usually one list item or line. Links have already been removed; ignore any that remain.
+You get:
+- <lines>: new or edited lines from the note, numbered, each with the heading it sits under
+- <headings>: section headings that need a clean topic name
+- <orphans>: existing questions whose original line is gone; a new line may be an edited version of one
+- <questions>: other existing questions, to spot duplicates
 
-You get the note and the current list (each with an id). Return one instruction for every current question, plus one for each question that is new in the note:
-- keep: the question is still in the note, unchanged. Give its id.
-- update: the question is still there but reworded or moved under another heading. Give its id and the new text and topic. Rewording is an update, never an archive plus an add.
-- archive: the question is no longer in the note. Give its id.
-- add: a question in the note that isn't in the list. Give its text and topic, no id.
+Answer for every numbered line, exactly once:
+- question: the line asks something worth exploring. Give the clean question as text. If the line is an edited version of an orphan, give that orphan's id as question_id; otherwise question_id is null.
+- duplicate: the line asks the same thing as an existing question (give its id as question_id) or as another numbered line (give that line's number as same_as_line).
+- skip: the line isn't a question to explore.
 
-Copy question text exactly as written in the note, without list markers or checkboxes. Don't invent, merge or split questions. Ignore headings, blank lines and anything that isn't a question or item to explore. Unused fields are null.`;
+For each heading in <headings>, give a clean topic name.
 
-async function askClaude(note: string, live: LiveQuestion[]) {
+Unused fields are null.`;
+
+async function askClaude(split: Split): Promise<{ headings: AiHeading[]; lines: AiLine[] }> {
   const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
-  const current = live.map((q) => ({ id: q.id, topic: q.topic, text: q.text }));
+  const lines = split.fresh.map((l, n) => ({ n, heading: l.heading, line: l.source }));
+  const show = (qs: LiveQuestion[]) => qs.map((q) => ({ id: q.id, topic: q.topic, text: q.text }));
+  const content = [
+    `<lines>\n${JSON.stringify(lines)}\n</lines>`,
+    `<headings>\n${JSON.stringify(split.headingsToClean)}\n</headings>`,
+    `<orphans>\n${JSON.stringify(show(split.orphans))}\n</orphans>`,
+    `<questions>\n${JSON.stringify(show(split.others))}\n</questions>`,
+  ].join("\n\n");
 
   let response;
   try {
     response = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
-      output_config: { effort: "medium", format: zodOutputFormat(Instructions) },
+      output_config: { effort: "medium", format: zodOutputFormat(Answer) },
       system: SYSTEM,
-      messages: [{
-        role: "user",
-        content: `<note>\n${note}\n</note>\n\n<current_questions>\n${JSON.stringify(current)}\n</current_questions>`,
-      }],
+      messages: [{ role: "user", content }],
     });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) throw new Error("The AI service is busy. The next sync will try again.");
     if (e instanceof Anthropic.AuthenticationError) throw new Error("The AI key isn't valid. Check ANTHROPIC_API_KEY.");
     if (e instanceof Anthropic.APIConnectionError) throw new Error("Couldn't reach the AI service.");
-    if (e instanceof Anthropic.APIError) throw new Error(`The AI service returned an error (${e.status}).`);
+    if (e instanceof Anthropic.APIError) throw new Error(`The AI service returned an error (${e.status}): ${e.message}`);
     throw e;
   }
 
   if (response.stop_reason === "refusal") throw new Error("The AI declined to read this note.");
-  if (response.stop_reason === "max_tokens") throw new Error("The note has too many questions for one sync.");
+  if (response.stop_reason === "max_tokens") throw new Error("Too many new lines for one sync.");
   if (!response.parsed_output) throw new Error("The AI's answer couldn't be read.");
-  return response.parsed_output.items;
+  return response.parsed_output;
 }
