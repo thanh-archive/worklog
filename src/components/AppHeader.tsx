@@ -4,7 +4,7 @@ import { useStore } from "../useStore";
 import { AccountMenu } from "./AccountMenu";
 
 type Props = {
-  current: "home" | "track" | "log"; // which tab is highlighted
+  current: "home" | "track" | "log" | null; // which tab is highlighted (none on Settings)
   glass?: boolean; // see-through nav, for screens with color blobs
   border?: boolean; // thin line under the header
   right?: ReactNode; // right-hand slot

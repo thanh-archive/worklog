@@ -12,7 +12,7 @@ import "./main.css";
 const WEEKS = 26;
 
 export function Main() {
-  const { sessions, activeProjects, lastSync, addProject, finishProject } = useStore();
+  const { sessions, activeProjects, lastSync, syncProblem, addProject, finishProject } = useStore();
   const now = useNow(30_000);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -48,7 +48,13 @@ export function Main() {
       <AppHeader
         current="home"
         border
-        right={lastSync && (<><span className="wl-sync-dot" />Inbox synced {formatAgo(lastSync.finishedAt, now)}</>)}
+        right={
+          syncProblem ? (
+            <Link to="/settings" className="wl-sync-problem"><span className="wl-sync-dot is-problem" />Inbox sync stopped</Link>
+          ) : (
+            lastSync && (<><span className="wl-sync-dot" />Inbox synced {formatAgo(lastSync.finishedAt, now)}</>)
+          )
+        }
       />
       <div className="wl-split">
         <div className="wl-split-main wl-home-main">

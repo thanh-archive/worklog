@@ -54,11 +54,27 @@ export type SyncRun = {
   archived: number;
 };
 
+// A sync run newer than the last successful one that didn't go through.
+export type SyncProblem = {
+  finishedAt: number;
+  status: "stopped_big_change" | "failed";
+  error: string | null;
+};
+
 export type AppData = {
   projects: Project[];
   sessions: Session[];
   questions: Question[];
-  lastSync: SyncRun | null;
+  lastSync: SyncRun | null; // the last successful sync (ok or no_change)
+  syncProblem: SyncProblem | null;
+};
+
+// GitHub settings from the users row.
+export type Account = {
+  userId: string;
+  githubConnected: boolean; // github_installation_id is set
+  githubRepo: string | null; // "owner/name"
+  questionsPath: string;
 };
 
 export const MAX_ACTIVE_PROJECTS = 10;
@@ -96,14 +112,15 @@ type SessionRow = {
 
 export type Loaded = AppData & {
   timeZone: string; // from the users row; decides when a day starts
+  account: Account | null;
   running: RunningSession | null; // a session with no ended_at yet
 };
 
 // Everything the signed-in person can see. Row-level security limits every
 // query to their own rows, so no "where user_id = …" is needed.
 export async function loadData(): Promise<Loaded> {
-  const [timeZone, projects, questions, sessions, syncRuns] = await Promise.all([
-    loadTimeZone(),
+  const [{ timeZone, account }, projects, questions, sessions, lastOk, lastAny] = await Promise.all([
+    loadAccount(),
     readAll((a, b) => supabase.from("projects").select("id, name, created_at, finished_at").order("created_at", { ascending: false }).range(a, b)),
     readAll((a, b) => supabase.from("questions").select("id, text, topic, times_shown, last_shown_at, archived_at").order("created_at").range(a, b)),
     readAll<SessionRow>((a, b) =>
@@ -111,11 +128,17 @@ export async function loadData(): Promise<Loaded> {
         .select("id, project_id, question_id, goal, started_at, ended_at, paused_at, paused_seconds, outcome, output, end_reason")
         .order("started_at").range(a, b),
     ),
-    supabase.from("sync_runs").select("finished_at, status, added, updated, archived").order("finished_at", { ascending: false }).limit(1).then(check),
+    supabase.from("sync_runs").select("finished_at, status, added, updated, archived")
+      .in("status", ["ok", "no_change"]).order("finished_at", { ascending: false }).limit(1).then(check),
+    supabase.from("sync_runs").select("finished_at, status, error")
+      .order("finished_at", { ascending: false }).limit(1).then(check),
   ]);
+  const ok = lastOk[0];
+  const latest = lastAny[0];
 
   return {
     timeZone,
+    account,
     projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: ms(p.created_at)!, finishedAt: ms(p.finished_at) })),
     questions: questions.map((q) => ({
       id: q.id, text: q.text, topic: q.topic, timesShown: q.times_shown,
@@ -123,21 +146,32 @@ export async function loadData(): Promise<Loaded> {
     })),
     sessions: sessions.filter((s) => s.ended_at !== null).map(toSession),
     running: toRunning(sessions.find((s) => s.ended_at === null)),
-    lastSync: syncRuns[0]
-      ? { finishedAt: ms(syncRuns[0].finished_at)!, status: syncRuns[0].status, added: syncRuns[0].added, updated: syncRuns[0].updated, archived: syncRuns[0].archived }
+    lastSync: ok
+      ? { finishedAt: ms(ok.finished_at)!, status: ok.status, added: ok.added, updated: ok.updated, archived: ok.archived }
+      : null,
+    syncProblem: latest && (latest.status === "failed" || latest.status === "stopped_big_change")
+      ? { finishedAt: ms(latest.finished_at)!, status: latest.status, error: latest.error }
       : null,
   };
 }
 
-// The users row's time zone. Empty means first sign-in: save the browser's.
-async function loadTimeZone(): Promise<string> {
-  const rows = check(await supabase.from("users").select("id, time_zone").limit(1));
+// The users row: time zone and GitHub settings. An empty time zone means
+// first sign-in: save the browser's.
+async function loadAccount(): Promise<{ timeZone: string; account: Account }> {
+  const rows = check(await supabase.from("users")
+    .select("id, time_zone, github_installation_id, github_repo, questions_path").limit(1));
   const row = rows[0];
   if (!row) throw new Error("Your account row is missing.");
-  if (row.time_zone) return row.time_zone;
+  const account: Account = {
+    userId: row.id,
+    githubConnected: row.github_installation_id !== null,
+    githubRepo: row.github_repo,
+    questionsPath: row.questions_path,
+  };
+  if (row.time_zone) return { timeZone: row.time_zone, account };
   const tz = browserTimeZone();
   check(await supabase.from("users").update({ time_zone: tz }).eq("id", row.id).select("id"));
-  return tz;
+  return { timeZone: tz, account };
 }
 
 // A session still going (only one at a time, enforced by the database).
@@ -267,4 +301,39 @@ export function endSessionOnClose(id: string) {
   }).catch(() => {
     // Nothing to do: the scheduled job will end it within minutes.
   });
+}
+
+// ---------------------------------------------------------------- question sync
+
+// Settings → Save: which repo and file the sync reads.
+export async function saveGithubSettings(userId: string, repo: string | null, path: string) {
+  check(await supabase.from("users").update({ github_repo: repo, questions_path: path }).eq("id", userId).select("id"));
+}
+
+// The Edge Functions answer errors as JSON { error }. Turn that into an Error
+// with a readable message.
+async function callFunction<T>(name: string, body: object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    const response = (error as { context?: Response }).context;
+    const message = await response?.json?.().then((j: { error?: string; message?: string }) => j.error ?? j.message).catch(() => null);
+    throw new Error(message ?? "The server didn't answer. Try again.");
+  }
+  return data as T;
+}
+
+// After GitHub sends you back: the server checks the installation is yours
+// and saves it. Returns your GitHub account and the repos it can see.
+export function connectGithub(installationId: string, code: string) {
+  return callFunction<{ ok: true; account: string; repos: string[] }>("github-connect", { installation_id: installationId, code });
+}
+
+export type SyncResult =
+  | { status: "ok"; added: number; updated: number; archived: number }
+  | { status: "no_change" | "not_connected" | "too_soon" }
+  | { status: "stopped_big_change" | "failed"; message: string };
+
+// Sync now: runs the sync for the signed-in person only.
+export function syncNow() {
+  return callFunction<SyncResult>("sync-questions", {});
 }

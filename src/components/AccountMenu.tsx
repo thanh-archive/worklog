@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useAuth } from "../useAuth";
 
 // The round initial at the right of the header. Opens a small menu with the
-// signed-in email and Sign out. Closes on a click outside or Escape.
+// signed-in email, Settings and Sign out. Closes on a click outside or Escape.
 export function AccountMenu() {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
@@ -44,6 +45,9 @@ export function AccountMenu() {
             <div className="wl-account-name">{name}</div>
             {user.email && user.email !== name && <div className="wl-account-email">{user.email}</div>}
           </div>
+          <Link to="/settings" role="menuitem" className="wl-account-signout" onClick={() => setOpen(false)}>
+            Settings
+          </Link>
           <button type="button" role="menuitem" className="wl-account-signout" onClick={signOut}>
             Sign out
           </button>

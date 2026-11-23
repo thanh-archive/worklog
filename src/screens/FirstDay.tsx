@@ -99,8 +99,7 @@ export function FirstDay() {
                 <div className="wl-step-sub">
                   Surprise me picks articles and topics from your vault’s Inbox folder. Worklog reads only that folder, through GitHub.
                 </div>
-                {/* Connecting GitHub needs sign-in, which isn't built yet. */}
-                <button type="button" className="wl-connect" disabled title="Not built yet">Connect GitHub</button>
+                <Link to="/settings" className="wl-connect">Connect GitHub</Link>
               </div>
             </li>
 

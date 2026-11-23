@@ -86,6 +86,7 @@
   color: var(--color-text-secondary);
 }
 .wl-connect {
+  display: inline-block;
   margin-top: 10px;
   padding: 8px 16px;
   border: 0;
@@ -95,8 +96,10 @@
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 500;
-  cursor: not-allowed;
+  text-decoration: none;
+  cursor: pointer;
 }
+.wl-connect:hover { color: var(--color-text); text-decoration: none; background: var(--color-fill-hover-strong); }
 .wl-first-start {
   margin-top: 10px;
   padding: 8px 18px;

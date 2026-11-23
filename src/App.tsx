@@ -10,6 +10,7 @@ import { Log } from "./screens/Log";
 import { Privacy } from "./screens/Privacy";
 import { Recap } from "./screens/Recap";
 import { Saved } from "./screens/Saved";
+import { Settings } from "./screens/Settings";
 import { Surprise } from "./screens/Surprise";
 import { TrackGoal } from "./screens/TrackGoal";
 import { TrackRunning } from "./screens/TrackRunning";
@@ -37,6 +38,7 @@ export default function App() {
               <Route path="/recap/:id" element={<Recap />} />
               <Route path="/surprise" element={<Surprise />} />
               <Route path="/log" element={<Log />} />
+              <Route path="/settings" element={<Settings />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

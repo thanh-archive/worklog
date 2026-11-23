@@ -67,7 +67,16 @@ The user is learning. Explain each command in one plain line before running it.
   `end_stale_sessions()` every 5 min. end_reason: stopped | tab_closed |
   timeout. A session ended by the database opens Finish with a note.
 - Database tests (`supabase/tests/`) run the real migrations in PGlite.
-- Not built: Log Edit/Delete, Connect GitHub, question sync.
+- Question sync: Edge Functions in `supabase/functions/` (`sync-questions`,
+  `github-connect`; Deno, type-check with `deno check` inside each folder).
+  The safe-changes logic is `sync-questions/plan.ts` (pure, tested); the
+  database function `apply_question_sync` writes, never deletes, and stops
+  above 30% archived. pg_cron runs `queue_question_syncs()` every 2 days;
+  its URL and key live in Supabase Vault. Settings page: `/settings`.
+- Function secrets (Supabase, never in code): GITHUB_APP_ID,
+  GITHUB_APP_PRIVATE_KEY, GITHUB_APP_CLIENT_ID, GITHUB_APP_CLIENT_SECRET,
+  ANTHROPIC_API_KEY, SYNC_CRON_SECRET. App setting: VITE_GITHUB_APP_SLUG.
+- Not built: Log Edit/Delete.
 
 ## Commands
 
