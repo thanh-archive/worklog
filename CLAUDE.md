@@ -70,6 +70,9 @@ The user is learning. Explain each command in one plain line before running it.
 - `npm run dev`: start the local dev server
 - `npm run build`: type-check and build
 - `npm run lint`: lint
+- `npm test`: run the tests (Vitest; files end in `.test.ts`)
+- CI (`.github/workflows/ci.yml`) runs install, lint, test, build on every
+  pull request and every push to main. Keep all four passing.
 - `npx supabase migration new <name>`: create an empty migration file
 - `npx supabase db push --remote`: apply new migrations to the Supabase
   project (needs `npx supabase login` + `link` once, in a real terminal;
