@@ -49,11 +49,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!key) return;
     let current = true;
-    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone() })) : loadData())
+    (mode === "demo" ? loadDemo().then((d) => ({ ...d, timeZone: browserTimeZone(), running: null })) : loadData())
       .then((loaded) => {
         if (!current) return;
         setTimeZone(loaded.timeZone); // SPEC.md: days start at midnight in this zone
         setData({ projects: loaded.projects, sessions: loaded.sessions, questions: loaded.questions, lastSync: loaded.lastSync });
+        setRunning(loaded.running); // a timer still going comes back
         setLoadedFor(key);
       })
       .catch((e: Error) => {
@@ -109,16 +110,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })),
 
     running,
-    startSession: ({ projectId, questionId, goal }) =>
-      setRunning({ projectId, questionId, goal: goal.trim(), startedAt: Date.now(), pausedAt: null, pausedMs: 0 }),
-    togglePause: () => setRunning((s) => s && (s.pausedAt !== null ? resume(s, Date.now()) : pause(s, Date.now()))),
+    startSession: ({ projectId, questionId, goal }) => {
+      const s = { id: crypto.randomUUID(), projectId, questionId, goal: goal.trim(), startedAt: Date.now(), pausedAt: null, pausedMs: 0 };
+      setRunning(s);
+      persist(() => db.startSession(s));
+    },
+    togglePause: () => {
+      if (!running) return;
+      const now = Date.now();
+      const s = running.pausedAt !== null ? resume(running, now) : pause(running, now);
+      setRunning(s);
+      persist(() => db.savePause(s));
+    },
     stopSession: () => {
       if (!running) return;
       const now = Date.now();
       const s = resume(running, now); // a pause still going counts as paused time
       const worked = elapsedSeconds(s, now);
-      setStopped({
-        id: crypto.randomUUID(),
+      const session: Session = {
+        id: s.id,
         projectId: s.projectId,
         questionId: s.questionId,
         goal: s.goal || null,
@@ -128,8 +138,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         outcome: null,
         output: null,
         endReason: "stopped",
-      });
+      };
+      setStopped(session);
       setRunning(null);
+      persist(() => db.stopSession(session));
     },
 
     stopped,
@@ -137,11 +149,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!stopped) return null;
       const session = { ...stopped, outcome, output: output.trim() || null };
       setData((d) => ({ ...d, sessions: [...d.sessions, session] }));
+      persist(() => db.saveOutcome(session.id, session.outcome, session.output));
       setLastSavedId(session.id);
       setStopped(null);
       return session.id;
     },
     discardSession: () => {
+      if (stopped) {
+        const id = stopped.id;
+        persist(() => db.deleteSession(id));
+      }
       setStopped(null);
       setLastSavedId(null);
     },

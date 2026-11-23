@@ -7,6 +7,7 @@
 // (Date.now() style). Totals, streaks and hours are NOT here: SPEC.md says
 // they're always calculated from sessions (see src/lib/stats.ts).
 import { browserTimeZone } from "./lib/stats";
+import type { RunningSession } from "./lib/timer";
 import { supabase } from "./lib/supabase";
 
 export type Outcome = "hit" | "partly" | "missed";
@@ -91,7 +92,7 @@ type SessionRow = {
 
 export type Loaded = AppData & {
   timeZone: string; // from the users row; decides when a day starts
-  openSessions: SessionRow[]; // ended_at still empty (a timer running)
+  running: RunningSession | null; // a session with no ended_at yet
 };
 
 // Everything the signed-in person can see. Row-level security limits every
@@ -117,7 +118,7 @@ export async function loadData(): Promise<Loaded> {
       lastShownAt: ms(q.last_shown_at), archivedAt: ms(q.archived_at),
     })),
     sessions: sessions.filter((s) => s.ended_at !== null).map(toSession),
-    openSessions: sessions.filter((s) => s.ended_at === null),
+    running: toRunning(sessions.find((s) => s.ended_at === null)),
     lastSync: syncRuns[0]
       ? { finishedAt: ms(syncRuns[0].finished_at)!, status: syncRuns[0].status, added: syncRuns[0].added, updated: syncRuns[0].updated, archived: syncRuns[0].archived }
       : null,
@@ -133,6 +134,15 @@ async function loadTimeZone(): Promise<string> {
   const tz = browserTimeZone();
   check(await supabase.from("users").update({ time_zone: tz }).eq("id", row.id).select("id"));
   return tz;
+}
+
+// A session still going (only one at a time, enforced by the database).
+function toRunning(s: SessionRow | undefined): RunningSession | null {
+  if (!s) return null;
+  return {
+    id: s.id, projectId: s.project_id, questionId: s.question_id, goal: s.goal ?? "",
+    startedAt: ms(s.started_at)!, pausedAt: ms(s.paused_at), pausedMs: s.paused_seconds * 1000,
+  };
 }
 
 function toSession(s: SessionRow): Session {
@@ -154,4 +164,47 @@ export async function createProject(p: { id: string; name: string }) {
 
 export async function finishProject(id: string, at: number) {
   check(await supabase.from("projects").update({ finished_at: iso(at) }).eq("id", id).is("finished_at", null).select("id"));
+}
+
+// ---------------------------------------------------------------- sessions
+
+// Start: create the row with the goal and started_at.
+export async function startSession(s: RunningSession) {
+  check(await supabase.from("sessions").insert({
+    id: s.id,
+    project_id: s.projectId,
+    question_id: s.questionId,
+    goal: s.goal || null,
+    started_at: iso(s.startedAt),
+    last_ping_at: iso(s.startedAt),
+  }).select("id"));
+}
+
+// Pause sets paused_at. Resume clears it and adds the paused time to paused_seconds.
+export async function savePause(s: RunningSession) {
+  check(await supabase.from("sessions").update({
+    paused_at: s.pausedAt === null ? null : iso(s.pausedAt),
+    paused_seconds: Math.round(s.pausedMs / 1000),
+  }).eq("id", s.id).select("id"));
+}
+
+// Stop: the clock stops now, so ended_at is saved right away (a refresh on
+// the Finish screen can't keep the timer running).
+export async function stopSession(s: Session) {
+  check(await supabase.from("sessions").update({
+    ended_at: iso(s.endedAt),
+    paused_at: null,
+    paused_seconds: s.pausedSeconds,
+    end_reason: "stopped",
+  }).eq("id", s.id).select("id"));
+}
+
+// Finish → Save session: how it went and what you produced.
+export async function saveOutcome(id: string, outcome: Outcome | null, output: string | null) {
+  check(await supabase.from("sessions").update({ outcome, output }).eq("id", id).select("id"));
+}
+
+// Finish → Discard: the session is removed.
+export async function deleteSession(id: string) {
+  check(await supabase.from("sessions").delete().eq("id", id).select("id"));
 }

@@ -2,6 +2,7 @@
 // All times are milliseconds from Date.now().
 
 export type RunningSession = {
+  id: string; // the sessions row
   projectId: string | null; // one of these two is set
   questionId: string | null;
   goal: string;
