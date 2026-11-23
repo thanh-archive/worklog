@@ -27,10 +27,19 @@ async function seed(n: number) {
 }
 
 type Applied = { status: string; added?: number; updated?: number; archived?: number; live?: number; archive?: number };
-async function apply(opts: { adds?: unknown[]; updates?: unknown[]; archives?: string[]; by?: string | null }): Promise<Applied> {
+type Line = { source_key: string; source_text: string; source_heading?: string; question_id: string | null };
+async function apply(opts: {
+  adds?: { id?: string; text: string; topic: string; source_text?: string }[];
+  updates?: unknown[];
+  archives?: string[];
+  lines?: Line[];
+  removedLines?: string[];
+  by?: string | null;
+}): Promise<Applied> {
+  const adds = (opts.adds ?? []).map((a) => ({ id: a.id ?? crypto.randomUUID(), source_text: a.text, ...a }));
   const res = await db.query<{ r: Applied }>(
-    "select public.apply_question_sync('hash1', $1::jsonb, $2::jsonb, $3::uuid[], $4) as r",
-    [JSON.stringify(opts.adds ?? []), JSON.stringify(opts.updates ?? []), opts.archives ?? [], opts.by ?? null],
+    "select public.apply_question_sync('hash1', $1::jsonb, $2::jsonb, $3::uuid[], $4::jsonb, $5::text[], $6) as r",
+    [JSON.stringify(adds), JSON.stringify(opts.updates ?? []), opts.archives ?? [], JSON.stringify(opts.lines ?? []), opts.removedLines ?? [], opts.by ?? null],
   );
   return res.rows[0].r;
 }
@@ -174,7 +183,7 @@ describe("writes and logs", () => {
 
 describe("who can run what", () => {
   it("only the service role writes the list", async () => {
-    const call = "select public.apply_question_sync('h', '[]', '[]', '{}')";
+    const call = "select public.apply_question_sync('h', '[]', '[]', '{}', '[]', '{}')";
     expect(await runAs(db, ANN, call)).toMatch(/permission denied/);
     expect(await runAs(db, null, call)).toMatch(/permission denied/);
     expect(await runAs(db, "service_role", call)).toEqual([expect.anything()]);
