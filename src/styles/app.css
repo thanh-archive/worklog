@@ -164,11 +164,17 @@
   opacity: var(--blob-opacity);
   filter: blur(var(--blob-blur));
   background: radial-gradient(circle closest-side, var(--c) 0%, var(--c) 20%, rgba(255, 255, 255, 0) 100%);
+  /* Loop lengths come from --blob-speeds (a list of four). CSS pairs the
+     Nth animation name with the Nth duration, so blob N lists N−1 "none"s
+     before its own loop and gets the Nth speed. */
+  animation-duration: var(--blob-speeds);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
 }
-.wl-blob-0 { right: -40px;  top: -300px; width: 760px; height: 760px; animation: wl-m1 22s ease-in-out infinite; }
-.wl-blob-1 { right: -200px; top: 40px;   width: 680px; height: 680px; animation: wl-m2 26s ease-in-out infinite; }
-.wl-blob-2 { right: 400px;  top: -340px; width: 620px; height: 620px; animation: wl-m3 20s ease-in-out infinite; }
-.wl-blob-3 { right: -160px; top: -260px; width: 560px; height: 560px; animation: wl-m4 17s ease-in-out infinite; }
+.wl-blob-0 { right: -40px;  top: -300px; width: 760px; height: 760px; animation-name: wl-m1; }
+.wl-blob-1 { right: -200px; top: 40px;   width: 680px; height: 680px; animation-name: none, wl-m2; }
+.wl-blob-2 { right: 400px;  top: -340px; width: 620px; height: 620px; animation-name: none, none, wl-m3; }
+.wl-blob-3 { right: -160px; top: -260px; width: 560px; height: 560px; animation-name: none, none, none, wl-m4; }
 .wl-blob-fade {
   position: absolute;
   inset: 0;

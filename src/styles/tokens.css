@@ -105,6 +105,9 @@
   --radius-nav-item: 7px;
 
   /* Motion */
+  /* How long each blob takes for one loop, blobs 1–4 in order. The only
+     place these numbers live: every screen with blobs reads this list. */
+  --blob-speeds: 12s, 14s, 11s, 9s;
   --blob-blur: 70px;
   --blob-opacity: 0.9;
   --paused-timer-opacity: 0.45;
