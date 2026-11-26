@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AuthProvider } from "./auth";
+import { DesktopOnly } from "./components/DesktopOnly";
 import { DevSwitch } from "./components/DevSwitch";
 import { EndedAwayRedirect } from "./components/EndedAwayRedirect";
 import { ErrorNote } from "./components/ErrorNote";
@@ -24,25 +25,28 @@ export default function App() {
     <AuthProvider>
       <StoreProvider>
         <BrowserRouter>
-          <Routes>
-            {/* Public: must work when signed out. Keep outside RequireSignIn. */}
-            <Route path="/privacy" element={<Privacy />} />
+          {/* Under 800px wide: "best on desktop" instead (not on /privacy). */}
+          <DesktopOnly>
+            <Routes>
+              {/* Public: must work when signed out. Keep outside RequireSignIn. */}
+              <Route path="/privacy" element={<Privacy />} />
 
-            {/* Everything else needs sign-in; signed out shows the sign-in screen. */}
-            <Route element={<RequireSignIn />}>
-              <Route path="/" element={<Home />} />
-              <Route path="/track" element={<TrackGoal />} />
-              <Route path="/track/running" element={<TrackRunning />} />
-              <Route path="/finish" element={<Finish />} />
-              <Route path="/saved" element={<Saved />} />
-              <Route path="/recap/:id" element={<Recap />} />
-              <Route path="/surprise" element={<Surprise />} />
-              <Route path="/log" element={<Log />} />
-              <Route path="/settings" element={<Settings />} />
-            </Route>
+              {/* Everything else needs sign-in; signed out shows the sign-in screen. */}
+              <Route element={<RequireSignIn />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/track" element={<TrackGoal />} />
+                <Route path="/track/running" element={<TrackRunning />} />
+                <Route path="/finish" element={<Finish />} />
+                <Route path="/saved" element={<Saved />} />
+                <Route path="/recap/:id" element={<Recap />} />
+                <Route path="/surprise" element={<Surprise />} />
+                <Route path="/log" element={<Log />} />
+                <Route path="/settings" element={<Settings />} />
+              </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </DesktopOnly>
           <ErrorNote />
           <EndedAwayRedirect />
           {/* Only while developing (npm run dev); left out of real builds. */}
