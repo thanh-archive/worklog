@@ -88,6 +88,7 @@ export function Recap() {
               sessions={sessions}
               now={now}
               weeks={8}
+              fit
               cell={22}
               gap={5}
               radius={6}

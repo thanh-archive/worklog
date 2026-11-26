@@ -1,11 +1,16 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import type { Session } from "../data";
+import { useElementWidth } from "../lib/viewport";
 import { calendarWeeks, dayKey, heatLevel, monthLabels, secondsByDay, type CalendarDay } from "../lib/stats";
 
 type Props = {
   sessions: Session[];
   now: number;
-  weeks: number;
+  weeks: number; // the most weeks to show
+  // Show only as many whole weeks as fit the space (up to `weeks`), instead
+  // of shrinking the squares. Newest week stays on the right; older weeks
+  // drop off the left.
+  fit?: boolean;
   cell: number; // square size in px
   gap: number;
   radius: number;
@@ -18,13 +23,17 @@ type Props = {
 };
 
 // The activity calendar: one column per week, Sunday at the top.
-export function HeatCalendar({ sessions, now, weeks, cell, gap, radius, showMonths, showLegend, renderCell, columnStyle, cellClassName }: Props) {
+export function HeatCalendar({ sessions, now, weeks: maxWeeks, fit, cell, gap, radius, showMonths, showLegend, renderCell, columnStyle, cellClassName }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(ref);
+  const fitting = fit && width > 0 ? Math.floor((width + gap) / (cell + gap)) : maxWeeks;
+  const weeks = Math.max(1, Math.min(maxWeeks, fitting));
   const columns = calendarWeeks(now, weeks);
   const byDay = secondsByDay(sessions);
   const vars = { "--weeks": weeks, "--cell": `${cell}px`, "--cell-gap": `${gap}px`, "--cell-radius": `${radius}px` } as CSSProperties;
 
   return (
-    <div className="wl-cal" style={vars}>
+    <div ref={ref} className={`wl-cal${fit ? " is-fit" : ""}`} style={vars}>
       {showMonths && (
         <div className="wl-cal-months" aria-hidden="true">
           {monthLabels(columns).map((m, i) => (

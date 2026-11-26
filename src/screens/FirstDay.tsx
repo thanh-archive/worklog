@@ -31,7 +31,7 @@ export function FirstDay() {
             <div className="wl-first-date">{formatLongDate(now)}</div>
             <div className="wl-h1 wl-first-welcome">Welcome to Worklog</div>
           </div>
-          <HeatCalendar sessions={[]} now={now} weeks={26} cell={24} gap={4} radius={6} showMonths showLegend />
+          <HeatCalendar sessions={[]} now={now} weeks={52} fit cell={24} gap={4} radius={6} showMonths showLegend />
           <div className="wl-first-stats">
             <div><div className="wl-label">Current streak</div><div className="wl-stat-value is-empty">0 days</div></div>
             <div><div className="wl-label">This week</div><div className="wl-stat-value is-empty">0h</div></div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { OutcomeBadge } from "../components/OutcomeBadge";
@@ -85,7 +85,7 @@ export function Log() {
   return (
     <div className="wl-page">
       <AppHeader current="log" border />
-      <div className="wl-split" style={{ "--side-width": "420px" } as CSSProperties}>
+      <div className="wl-split wl-log-split">
         <div className="wl-split-main wl-log-main">
           <div>
             <h1 className="wl-h1">Session log</h1>

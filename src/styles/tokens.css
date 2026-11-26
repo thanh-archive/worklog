@@ -84,25 +84,33 @@
   --text-2xs: 11px;
   --text-xl: 26px;
   --text-2xl: 28px;
-  --text-big-time: 150px;
+  /* Big type scales with the window: full size at 1440px wide and up, never
+     below 60% (DESIGN_WIDTH and MIN_TYPE_SCALE in src/lib/viewport.ts).
+     The vw value is size ÷ 1440. Timer and Saved's time also shrink on short
+     windows (the vh part). */
+  --text-big-time: clamp(90px, min(10.42vw, 17vh), 150px);
   --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 15px;
   --text-lg: 20px;
-  --text-hero: 52px; /* the line on the sign-in screen */
-  --text-timer: 200px;
+  --text-hero: clamp(31px, 3.61vw, 52px); /* the line on the sign-in screen */
+  --text-timer: clamp(120px, min(13.89vw, 23vh), 200px);
   /* Goal text shrinks as it gets longer (see goalFontSize in GoalStep.tsx) */
-  --goal-size-1: 64px;
-  --goal-size-2: 52px;
-  --goal-size-3: 42px;
-  --goal-size-4: 34px;
-  --goal-size-5: 28px;
+  --goal-size-1: clamp(38.4px, 4.44vw, 64px);
+  --goal-size-2: clamp(31.2px, 3.61vw, 52px);
+  --goal-size-3: clamp(25.2px, 2.92vw, 42px);
+  --goal-size-4: clamp(20.4px, 2.36vw, 34px);
+  --goal-size-5: clamp(16.8px, 1.94vw, 28px);
 
   /* Spacing */
-  --space-page-x: 64px;
+  /* Page and edge padding shrink on narrower windows. */
+  --space-page-x: clamp(32px, 4.44vw, 64px);
   --space-header-y: 20px;
   /* Left and right padding of the header and both columns. One value, so their edges line up. */
-  --space-edge: 40px;
+  --space-edge: clamp(24px, 2.78vw, 40px);
+  /* Grey side panel on Home, Recap, Log, First day */
+  --side-width: 400px;
+  --space-bottom: 72px; /* gap under the big text on Goal, Saved, sign-in */
   --width-reading: 560px; /* text-only pages, like Privacy */
 
   /* Radii */
@@ -114,7 +122,7 @@
   /* How long each blob takes for one loop, blobs 1–4 in order. The only
      place these numbers live: every screen with blobs reads this list. */
   --blob-speeds: 12s, 14s, 11s, 9s;
-  --blob-blur: 70px;
+  --blob-blur: 70; /* design px; scaled with the window like the blobs */
   --blob-opacity: 0.9;
   --paused-timer-opacity: 0.45;
 
@@ -129,4 +137,12 @@
   --blob-p7-c0: oklch(0.9 0.06 280);  --blob-p7-c1: oklch(0.9 0.06 140);  --blob-p7-c2: oklch(0.92 0.05 320); --blob-p7-c3: oklch(0.92 0.05 170);
   --blob-p8-c0: oklch(0.91 0.05 85);  --blob-p8-c1: oklch(0.9 0.05 45);   --blob-p8-c2: oklch(0.92 0.04 120); --blob-p8-c3: oklch(0.91 0.04 70);
   --blob-p9-c0: oklch(0.9 0.07 175);  --blob-p9-c1: oklch(0.9 0.06 0);    --blob-p9-c2: oklch(0.92 0.05 140); --blob-p9-c3: oklch(0.91 0.05 20);
+}
+
+/* Smaller windows: a narrower side panel, less space under the big text. */
+@media (max-width: 999px) {
+  :root { --side-width: 300px; }
+}
+@media (max-height: 760px) {
+  :root { --space-bottom: 40px; --space-header-y: 14px; }
 }

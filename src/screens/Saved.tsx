@@ -68,6 +68,7 @@ function SavedContent({ sessionId, onReplay }: { sessionId: string; onReplay: ()
               sessions={before}
               now={now}
               weeks={8}
+              fit
               cell={36}
               gap={8}
               radius={9}

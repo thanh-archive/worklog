@@ -4,8 +4,9 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 64px;
-  padding: 0 112px 72px var(--space-page-x);
+  gap: clamp(32px, 4.44vw, 64px);
+  /* Right side leaves room for the "+1h 12m" label beside today's square. */
+  padding: 0 clamp(88px, 7.78vw, 112px) var(--space-bottom) var(--space-page-x);
 }
 .wl-saved-left {
   display: flex;
@@ -52,12 +53,14 @@
 }
 
 .wl-saved-right {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 .wl-saved-cal { display: flex; gap: 10px; }
+.wl-saved-cal .wl-cal { flex: 1; }
 .wl-saved-days {
   display: flex;
   flex-direction: column;

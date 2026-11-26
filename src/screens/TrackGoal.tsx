@@ -1,7 +1,8 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { AppHeader, PaletteButton } from "../components/AppHeader";
 import { Blobs } from "../components/Blobs";
+import { typeScale, useElementWidth, useWindowWidth } from "../lib/viewport";
 import { useStore } from "../useStore";
 import "./track.css";
 
@@ -14,11 +15,12 @@ const SIZES = [
   { maxChars: 130, px: 34, token: "--goal-size-4" },
   { maxChars: Infinity, px: 28, token: "--goal-size-5" },
 ];
-const BOX_WIDTH = 960;
+const BOX_WIDTH = 960; // widest the box gets (also in track.css)
 
 // Grow the box to fit about how many lines the text needs (1 to 5).
-function goalBoxHeight(length: number, px: number): number {
-  const charsPerLine = Math.floor(BOX_WIDTH / (px * 0.5));
+// `px` is the font size as shown (the token's size × the window's type scale).
+function goalBoxHeight(length: number, px: number, boxWidth: number): number {
+  const charsPerLine = Math.max(1, Math.floor(boxWidth / (px * 0.5)));
   const lines = Math.min(5, Math.max(1, Math.ceil(length / charsPerLine)));
   return Math.round(lines * px * 1.12 + 14);
 }
@@ -34,6 +36,9 @@ export function TrackGoal() {
   const question = questions.find((q) => q.id === params.get("question"));
   const project = question ? null : activeProjects.find((p) => p.id === params.get("project")) ?? activeProjects[0];
   const [goal, setGoal] = useState(question?.text ?? "");
+  const box = useRef<HTMLTextAreaElement>(null);
+  const boxWidth = useElementWidth(box) || BOX_WIDTH;
+  const scale = typeScale(useWindowWidth());
 
   if (running) return <Navigate to="/track/running" replace />;
   if (!question && !project) return <Navigate to="/" replace />;
@@ -66,6 +71,7 @@ export function TrackGoal() {
           </label>
           <textarea
             id="wl-goal"
+            ref={box}
             rows={1}
             className="wl-goal-input"
             value={goal}
@@ -73,7 +79,7 @@ export function TrackGoal() {
             onKeyDown={handleKeyDown}
             placeholder="What will you finish?"
             autoFocus
-            style={{ fontSize: `var(${size.token})`, height: goalBoxHeight(goal.length, size.px) }}
+            style={{ fontSize: `var(${size.token})`, height: goalBoxHeight(goal.length, size.px * scale, boxWidth) }}
           />
           <div className="wl-goal-actions">
             <button type="button" className="wl-btn wl-btn-primary wl-start-button" onClick={start}>

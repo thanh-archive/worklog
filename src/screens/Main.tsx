@@ -9,7 +9,8 @@ import { formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/sta
 import { useNow, useStore } from "../useStore";
 import "./main.css";
 
-const WEEKS = 26;
+const WEEKS = 26; // the "Last 6 months" stats
+const CALENDAR_MAX_WEEKS = 52; // the calendar shows as many weeks as fit, up to a year
 
 export function Main() {
   const { sessions, activeProjects, addProject, finishProject } = useStore();
@@ -52,7 +53,7 @@ export function Main() {
       <div className="wl-split">
         <div className="wl-split-main wl-home-main">
           <h1 className="wl-h1 wl-home-date">{formatLongDate(now)}</h1>
-          <HeatCalendar sessions={sessions} now={now} weeks={WEEKS} cell={24} gap={4} radius={6} showMonths showLegend />
+          <HeatCalendar sessions={sessions} now={now} weeks={CALENDAR_MAX_WEEKS} fit cell={24} gap={4} radius={6} showMonths showLegend />
           <div className="wl-home-stats">
             <div><div className="wl-label">Last 6 months</div><div className="wl-stat-value">{formatHours(stats.windowSeconds)}</div></div>
             <div><div className="wl-label">Current streak</div><div className="wl-stat-value">{streak} {streak === 1 ? "day" : "days"}</div></div>
