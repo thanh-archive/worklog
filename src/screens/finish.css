@@ -3,9 +3,15 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 460px;
-  gap: 56px;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 31.94vw, 460px);
+  gap: clamp(32px, 3.89vw, 56px);
   padding: 12px var(--space-page-x) 56px;
+  overflow-y: auto; /* short windows: scroll rather than overlap */
+}
+@media (max-height: 760px) {
+  .wl-finish-layout { padding-bottom: 24px; }
+  .wl-finish-card { padding: 22px; gap: 16px; }
+  .wl-output textarea { height: 96px; }
 }
 .wl-finish-left {
   display: flex;

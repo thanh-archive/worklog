@@ -4,7 +4,7 @@
 .wl-page {
   position: relative;
   height: 100%;
-  min-height: 640px;
+  min-height: 600px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -26,11 +26,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--side-width, 400px);
+  grid-template-columns: minmax(0, 1fr) var(--side-width);
 }
 .wl-split-main {
   border-right: 1px solid var(--color-border-subtle);
   min-height: 0;
+  overflow-y: auto; /* short windows: scroll rather than overlap */
 }
 .wl-side {
   background: var(--color-surface-side);
@@ -44,16 +45,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: var(--space-header-y) var(--space-edge);
 }
 .wl-header.has-border { border-bottom: 1px solid var(--color-border-subtle); }
 .wl-logo {
-  width: 220px;
+  /* Logo and right side share the leftover space equally and shrink first,
+     so the tabs stay centered and never get squeezed. */
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
   font-weight: 600;
   font-size: var(--text-md);
   letter-spacing: -0.01em;
 }
 .wl-nav {
+  flex: none;
   display: flex;
   gap: 2px;
   padding: 2px;
@@ -79,7 +86,9 @@
   color: var(--color-text);
 }
 .wl-header-right {
-  width: 220px;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -122,8 +131,13 @@
 
 /* ---------- Blobs ----------
    Anchored top-right; a white fade covers the bottom-left so the colors
-   never sit behind the big numbers. */
+   never sit behind the big numbers.
+   Sizes follow the window: --u is one design pixel (the design is 1440×900),
+   so the whole group scales with whichever of width or height is tighter.
+   It keeps its shape, so it stays in the top-right and out of the timer's
+   bottom-left corner at every window size. */
 .wl-blobs {
+  --u: min(calc(100vw / 1440), calc(100vh / 900));
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -133,7 +147,7 @@
   position: absolute;
   border-radius: 50%;
   opacity: var(--blob-opacity);
-  filter: blur(var(--blob-blur));
+  filter: blur(calc(var(--blob-blur) * var(--u)));
   background: radial-gradient(circle closest-side, var(--c) 0%, var(--c) 20%, rgba(255, 255, 255, 0) 100%);
   /* Loop lengths come from --blob-speeds (a list of four). CSS pairs the
      Nth animation name with the Nth duration, so blob N lists N−1 "none"s
@@ -142,10 +156,10 @@
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
-.wl-blob-0 { right: -40px;  top: -300px; width: 760px; height: 760px; animation-name: wl-m1; }
-.wl-blob-1 { right: -200px; top: 40px;   width: 680px; height: 680px; animation-name: none, wl-m2; }
-.wl-blob-2 { right: 400px;  top: -340px; width: 620px; height: 620px; animation-name: none, none, wl-m3; }
-.wl-blob-3 { right: -160px; top: -260px; width: 560px; height: 560px; animation-name: none, none, none, wl-m4; }
+.wl-blob-0 { right: calc(-40 * var(--u));  top: calc(-300 * var(--u)); width: calc(760 * var(--u)); height: calc(760 * var(--u)); animation-name: wl-m1; }
+.wl-blob-1 { right: calc(-200 * var(--u)); top: calc(40 * var(--u));   width: calc(680 * var(--u)); height: calc(680 * var(--u)); animation-name: none, wl-m2; }
+.wl-blob-2 { right: calc(400 * var(--u));  top: calc(-340 * var(--u)); width: calc(620 * var(--u)); height: calc(620 * var(--u)); animation-name: none, none, wl-m3; }
+.wl-blob-3 { right: calc(-160 * var(--u)); top: calc(-260 * var(--u)); width: calc(560 * var(--u)); height: calc(560 * var(--u)); animation-name: none, none, none, wl-m4; }
 .wl-blob-fade {
   position: absolute;
   inset: 0;
@@ -183,7 +197,8 @@
   font-weight: 200;
   letter-spacing: -0.05em;
   line-height: 1;
-  margin-left: -8px;
+  white-space: nowrap;
+  margin-left: -0.053em;
   font-variant-numeric: tabular-nums;
 }
 .wl-visually-hidden {
@@ -262,6 +277,9 @@
 
 /* ---------- Activity calendar ---------- */
 .wl-cal { display: flex; flex-direction: column; gap: 8px; }
+.wl-cal.is-fit { width: 100%; min-width: 0; }
+/* The legend sits at the grid's right edge, not the space's. */
+.wl-cal.is-fit .wl-cal-legend { width: calc(var(--weeks) * (var(--cell) + var(--cell-gap)) - var(--cell-gap)); }
 .wl-cal-months,
 .wl-cal-grid {
   display: grid;
@@ -358,10 +376,12 @@
 }
 
 /* ---------- Animations (names from the designs) ---------- */
-@keyframes wl-m1 { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(120px, 180px) scale(1.04); } 66% { transform: translate(-120px, -20px) scale(0.96); } }
-@keyframes wl-m2 { 0%, 100% { transform: translate(0, 0) scale(1); } 40% { transform: translate(-70px, 180px) scale(0.96); } 70% { transform: translate(50px, 80px) scale(1.04); } }
-@keyframes wl-m3 { 0%, 100% { transform: translate(0, 0) scale(1); } 35% { transform: translate(260px, 50px) scale(1.05); } 70% { transform: translate(120px, -40px) scale(0.95); } }
-@keyframes wl-m4 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(120px, 40px) scale(1.05); } }
+/* Blob drift. Distances are % of each blob's own size (the designs' px
+   values ÷ that blob's 760 / 680 / 620 / 560 px), so they scale with it. */
+@keyframes wl-m1 { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(15.8%, 23.7%) scale(1.04); } 66% { transform: translate(-15.8%, -2.6%) scale(0.96); } }
+@keyframes wl-m2 { 0%, 100% { transform: translate(0, 0) scale(1); } 40% { transform: translate(-10.3%, 26.5%) scale(0.96); } 70% { transform: translate(7.4%, 11.8%) scale(1.04); } }
+@keyframes wl-m3 { 0%, 100% { transform: translate(0, 0) scale(1); } 35% { transform: translate(41.9%, 8.1%) scale(1.05); } 70% { transform: translate(19.4%, -6.5%) scale(0.95); } }
+@keyframes wl-m4 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(21.4%, 7.1%) scale(1.05); } }
 @keyframes wl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes wl-out { 0%, 35% { opacity: 1; max-height: 80px; } 100% { opacity: 0; max-height: 0; } }
 @keyframes wl-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.4); } }

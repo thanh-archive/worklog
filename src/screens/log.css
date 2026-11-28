@@ -1,4 +1,6 @@
 /* Log (design/Log.html) */
+/* The detail panel is wider than Home's; it narrows on smaller windows. */
+.wl-log-split { --side-width: clamp(320px, 29.17vw, 420px); }
 .wl-log-main {
   padding: 36px var(--space-edge) 24px;
   display: flex;

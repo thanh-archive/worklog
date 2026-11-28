@@ -94,6 +94,13 @@ The user is learning. Explain each command in one plain line before running it.
   resets paused time. Delete sets `deleted_at` (Undo clears it, 6 s);
   every read skips deleted sessions; `purge_deleted_sessions()` runs daily
   and removes them after 30 days.
+- Window sizes: designed for desktop windows 800–1920px wide, 600px+ tall.
+  Big type uses clamp() tokens (60–100% of the design size, full at 1440
+  wide; `src/lib/viewport.ts` mirrors that for the goal box). Calendars
+  show as many whole weeks as fit (`HeatCalendar fit`). Under 800px wide,
+  `DesktopOnly` (App.tsx) shows `BestOnDesktop` instead of the routes,
+  except /privacy; "Continue anyway" lasts for the tab. The store sits
+  above it, so a running session and its heartbeat carry on.
 - Time fields: `toLocalInput` / `fromLocalInput` in stats.ts use the
   user's time zone, never the browser's.
 

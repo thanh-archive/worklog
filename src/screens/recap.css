@@ -73,7 +73,7 @@
 }
 .wl-today-ring-static { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 3.5px var(--heat-4); }
 
-.wl-recap-actions { margin-top: auto; display: flex; align-items: center; gap: 12px; }
+.wl-recap-actions { margin-top: auto; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .wl-home-button { padding: 12px 26px; }
 .wl-open-log,
 .wl-open-log:hover {

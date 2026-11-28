@@ -1,0 +1,51 @@
+/* "Best on desktop" (no design file: built from the sign-in screen's pieces;
+   .wl-signin-name and .wl-signin-google come from signin.css) */
+@import "./signin.css";
+
+.wl-narrow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--space-page-x) var(--space-bottom);
+}
+.wl-narrow-line {
+  margin: 0;
+  max-width: 720px;
+  font-size: var(--text-hero);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+.wl-narrow-sub {
+  margin: 14px 0 0;
+  max-width: 720px;
+  font-size: var(--text-md);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+.wl-narrow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 32px;
+}
+.wl-narrow-copy { padding: 12px 22px; }
+.wl-narrow-continue {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.wl-narrow-continue:hover { color: var(--color-text); }
+.wl-narrow-link {
+  margin: 12px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  user-select: all;
+  word-break: break-all;
+}
