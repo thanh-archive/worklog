@@ -7,10 +7,18 @@
   padding: 0 var(--space-page-x) var(--space-bottom);
 }
 .wl-signin-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: -0.01em;
   margin-bottom: 14px;
+}
+.wl-signin-logo {
+  width: var(--size-logo-signin);
+  height: var(--size-logo-signin);
+  flex: none;
 }
 .wl-signin-line {
   margin: 0;
