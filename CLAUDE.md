@@ -46,7 +46,11 @@ The user is learning. Explain each command in one plain line before running it.
   change, never edit one that's been pushed: add a new one). Every table has
   row-level security: people only see their own rows. The app doesn't talk
   to the database yet.
-- Sign-in: Google through Supabase Auth. One client in `src/lib/supabase.ts`
+- Sign-in: Google's own button (Google Identity Services, `src/lib/googleSignIn.ts`)
+  gives an ID token; `signInWithIdToken` hands it to Supabase Auth, so Google
+  says "to continue to Worklog". If Google's script is blocked, SignIn falls
+  back to the old redirect through Supabase. The OAuth client's Authorized
+  JavaScript origins must list every site it runs on. One client in `src/lib/supabase.ts`
   (settings in `.env.local`, see `.env.example`); `src/auth.tsx` +
   `useAuth()` know who is signed in. Every route except `/privacy` sits
   inside `<RequireSignIn>` in `src/App.tsx`.

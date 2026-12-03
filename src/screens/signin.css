@@ -55,6 +55,12 @@
 }
 .wl-signin-google:focus-visible { outline-offset: 3px; }
 .wl-signin-google:disabled { cursor: default; }
+.wl-signin-gsi { min-height: 44px; } /* Google's button, so the page doesn't jump while it loads */
+.wl-signin-status {
+  margin: 14px 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
 .wl-signin-error {
   margin: 14px 0 0;
   max-width: 720px;

@@ -4,7 +4,9 @@ import type { User } from "@supabase/supabase-js";
 export type Auth = {
   loading: boolean; // true until we know whether someone is signed in
   user: User | null;
-  signInWithGoogle: () => Promise<string | null>; // returns an error message, or null
+  signInWithGoogle: () => Promise<string | null>; // fallback redirect; returns an error message, or null
+  // Google's button gave us an ID token; Supabase checks it. Error message, or null.
+  signInWithGoogleToken: (idToken: string, nonce: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
