@@ -85,7 +85,9 @@ The user is learning. Explain each command in one plain line before running it.
   GITHUB_APP_PRIVATE_KEY, GITHUB_INSTALLATION_ID, GITHUB_REPO,
   GITHUB_QUESTIONS_PATH, ANTHROPIC_API_KEY, SYNC_CRON_SECRET.
 - Settings (`/settings`, design/Settings.html): account + Sign out, time
-  zone, calendar feed, admin-only Explore sync. The header's initial
+  zone, calendar feed, admin-only Explore sync, and a footer with Contact
+  developer (`components/ContactDeveloper.tsx`, copies the email;
+  design/Contact-Developer.html) + Privacy. The header's initial
   (`AvatarLink`) opens it.
 - Calendar feed: `/cal/<token>.ics` → Edge Function `calendar-feed`
   (vercel.json rewrite before the SPA catch-all; vite.config.ts proxies it

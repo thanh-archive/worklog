@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
+import { ContactDeveloper } from "../components/ContactDeveloper";
 import {
   calendarFeedUrl, googleSubscribeUrl, markCalendarInGoogle, myCalendarFeed, replaceCalendarToken,
   type CalendarFeed, type SyncResult, type SyncStatus,
@@ -12,7 +13,7 @@ import { useNow, useStore } from "../useStore";
 import "./settings.css";
 
 // Settings (design/Settings.html): account, time zone, calendar feed, the
-// admin's Explore sync, and how to delete your account.
+// admin's Explore sync, and Contact developer (design/Contact-Developer.html).
 export function Settings() {
   const { user } = useAuth();
   return (
@@ -25,8 +26,7 @@ export function Settings() {
           <CalendarSection />
           {isAdmin(user?.email) && <ExploreSection />}
           <div className="wl-settings-footer">
-            To delete your account, email <a href="mailto:thanhhoang.works@gmail.com">thanhhoang.works@gmail.com</a>
-            {" · "}
+            <ContactDeveloper />
             <Link to="/privacy">Privacy</Link>
           </div>
         </main>

@@ -104,17 +104,26 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #007
         </div>
       </section></sc-if>
 
-      <div style="font-size:12px;color:#6e6e73;margin-top:auto">To delete your account, email <a href="mailto:thanhhoang.works@gmail.com">thanhhoang.works@gmail.com</a> · <a href="#">Privacy</a></div>
+      <div style="margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:16px"><div style="display:flex;align-items:center;gap:12px"><button type="button" class="wl-btn2" onClick="{{ copyMail }}" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:0;border-radius:999px;background:#f2f2f4;color:{{ mailFg }};font:inherit;font-size:13px;font-weight:500;cursor:pointer"><sc-if value="{{ mailIdle }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.5 6l6.5 5 6.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><sc-if value="{{ mailDone }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if><span>{{ mailLabel }}</span></button><div role="status" aria-live="polite" style="font-size:12px;color:#6e6e73"><sc-if value="{{ mailDone }}" hint-placeholder-val="{{ false }}"><span class="wl-in">thanhhoang.works@gmail.com</span></sc-if></div></div><a href="#" style="font-size:12px">Privacy</a></div>
     </div>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;isThanh&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800}}">
 class Component extends DCLogic {
-  state = { cal: false, other: false, copied: false, syncing: false, synced: false };
+  state = { mailCopied: false, cal: false, other: false, copied: false, syncing: false, synced: false };
   renderVals() {
     const st = this.state;
     return {
+      mailIdle: !st.mailCopied, mailDone: st.mailCopied,
+      mailLabel: st.mailCopied ? 'Email copied' : 'Contact developer',
+      mailFg: st.mailCopied ? 'oklch(0.42 0.12 150)' : '#45454a',
+      copyMail: () => {
+        try { if (navigator.clipboard) navigator.clipboard.writeText('thanhhoang.works@gmail.com').catch(() => {}); } catch (e) {}
+        this.setState({ mailCopied: true });
+        clearTimeout(this.mt);
+        this.mt = setTimeout(() => this.setState({ mailCopied: false }), 2000);
+      },
       calOff: !st.cal, calOn: st.cal,
       addCal: () => this.setState({ cal: true }),
       stopCal: () => this.setState({ cal: false }),
