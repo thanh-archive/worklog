@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact developer button</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#fff;-webkit-font-smoothing:antialiased}
+button:focus-visible{outline:2px solid #0071e3;outline-offset:3px}
+@keyframes wl-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.wl-in{animation:wl-in .25s ease both}
+.wl-cd{transition:background .15s ease,color .15s ease}.wl-cd:hover{background:#e8e8ed!important;color:#1d1d1f!important}
+@media (prefers-reduced-motion:reduce){.wl-in{animation:none}}
+</style>
+</helmet>
+<div style="width:720px;height:420px;box-sizing:border-box;padding:40px 48px;display:flex;flex-direction:column;justify-content:space-between;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div>
+    <div style="font-size:20px;font-weight:600;letter-spacing:-.015em">Contact developer</div>
+    <div style="font-size:13px;color:#6e6e73;margin-top:4px">Click the button. It copies the email and confirms in place.</div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+    <button type="button" class="wl-cd" onClick="{{ copy }}" style="display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border:0;border-radius:999px;background:#f2f2f4;color:{{ fg }};font:inherit;font-size:13px;font-weight:500;cursor:pointer">
+      <sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+        <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.5 6l6.5 5 6.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </sc-if>
+      <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+        <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </sc-if>
+      <span>{{ label }}</span>
+    </button>
+    <div role="status" aria-live="polite" style="height:18px;font-size:12px;color:#6e6e73">
+      <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><span class="wl-in">thanhhoang.works@gmail.com</span></sc-if>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:center;gap:28px;border-top:1px solid rgba(0,0,0,.06);padding-top:22px">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;background:#f2f2f4;color:#45454a;font-size:13px;font-weight:500"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.5 6l6.5 5 6.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Contact developer</span>
+      <span style="font-size:11px;color:#6e6e73">Rest</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;background:#e8e8ed;color:#1d1d1f;font-size:13px;font-weight:500"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></rect><path d="M3.5 6l6.5 5 6.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Contact developer</span>
+      <span style="font-size:11px;color:#6e6e73">Hover</span>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <span style="display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;background:#f2f2f4;color:oklch(0.42 0.12 150);font-size:13px;font-weight:500"><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>Email copied</span>
+      <span style="font-size:11px;color:#6e6e73">Copied, 2 seconds</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":420}}'>
+class Component extends DCLogic {
+  state = { copied: false };
+  renderVals() {
+    const done = this.state.copied;
+    return {
+      idle: !done, done,
+      label: done ? 'Email copied' : 'Contact developer',
+      fg: done ? 'oklch(0.42 0.12 150)' : '#45454a',
+      copy: () => {
+        try { if (navigator.clipboard) navigator.clipboard.writeText('thanhhoang.works@gmail.com').catch(() => {}); } catch (e) {}
+        this.setState({ copied: true });
+        clearTimeout(this.t);
+        this.t = setTimeout(() => this.setState({ copied: false }), 2000);
+      }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+}
+</script>
+</body>
+</html>

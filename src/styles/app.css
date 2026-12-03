@@ -424,3 +424,30 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+/* Contact developer (components/ContactDeveloper.tsx, design/Contact-Developer.html) */
+.wl-contact { display: flex; align-items: center; gap: 12px; }
+.wl-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.wl-contact-btn:hover { background: var(--color-fill-hover-strong); color: var(--color-text); }
+.wl-contact-btn.is-copied,
+.wl-contact-btn.is-copied:hover { color: var(--color-green-label-strong); }
+.wl-contact-status { font-size: var(--text-xs); color: var(--color-text-tertiary); }
+.wl-contact-select { user-select: all; } /* one click selects the whole address */
+@keyframes wl-contact-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.wl-contact-in { display: inline-block; animation: wl-contact-in 0.25s ease both; }
+@media (prefers-reduced-motion: reduce) { .wl-contact-in { animation: none; } }

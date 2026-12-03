@@ -169,9 +169,13 @@
 }
 .wl-settings-copybtn:hover:not(:disabled) { background: var(--color-fill-hover-strong); }
 
-/* Footer */
+/* Footer: Contact developer on the left, Privacy on the right */
 .wl-settings-footer {
   margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   font-size: var(--text-xs);
   color: var(--color-text-tertiary);
 }
