@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { OutcomeBadge } from "../components/OutcomeBadge";
@@ -19,7 +19,9 @@ export function Log() {
   const nameOf = useSessionName();
   const now = useNow(60_000);
   const [params] = useSearchParams();
-  const [filter, setFilter] = useState<string>("all"); // "all", a project id, or "explore"
+  // "all", a project id, or "explore". Lives in this screen, so it lasts
+  // while you stay on Log and resets when you leave.
+  const [filter, setFilter] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<string | null>(params.get("session"));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<Session | null>(null); // shown in the Undo bar
@@ -37,22 +39,33 @@ export function Log() {
     selectedRow.current?.scrollIntoView({ block: "center" });
   }, []);
 
-  // Header line: this week's sessions
-  const weekStart = startOfWeek(now);
-  const thisWeek = sessionsBetween(sessions, weekStart, addDays(startOfDay(now), 1));
-
-  // Filter chips: projects that have sessions (latest first), then Explore.
+  // Filter menu: All projects, then projects that have sessions (latest
+  // first), then Explore, each with its number of sessions.
   const latest = new Map<string, number>();
-  for (const s of sessions) if (s.projectId) latest.set(s.projectId, Math.max(latest.get(s.projectId) ?? 0, s.startedAt));
-  const chips = projects
-    .filter((p) => latest.has(p.id))
-    .sort((a, b) => latest.get(b.id)! - latest.get(a.id)!)
-    .map((p) => ({ id: p.id, label: p.name }));
-  if (sessions.some((s) => s.projectId === null)) chips.push({ id: EXPLORE, label: "Explore" });
+  const counts = new Map<string, number>();
+  for (const s of sessions) {
+    const key = s.projectId ?? EXPLORE;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (s.projectId) latest.set(s.projectId, Math.max(latest.get(s.projectId) ?? 0, s.startedAt));
+  }
+  const options: FilterOption[] = [
+    { id: "all", label: "All projects", count: sessions.length },
+    ...projects
+      .filter((p) => latest.has(p.id))
+      .sort((a, b) => latest.get(b.id)! - latest.get(a.id)!)
+      .map((p) => ({ id: p.id, label: p.name, count: counts.get(p.id)! })),
+  ];
+  if (counts.has(EXPLORE)) options.push({ id: EXPLORE, label: "Explore", count: counts.get(EXPLORE)! });
 
-  const shown = sessions.filter((s) =>
-    filter === "all" ? true : filter === EXPLORE ? s.projectId === null : s.projectId === filter,
-  );
+  // If the chosen project has no sessions left (all deleted), show everything.
+  const active = options.some((o) => o.id === filter) ? filter : "all";
+  const inFilter = (s: Session) =>
+    active === "all" ? true : active === EXPLORE ? s.projectId === null : s.projectId === active;
+  const shown = sessions.filter(inFilter);
+
+  // Header line: this week's sessions in the filter
+  const weekStart = startOfWeek(now);
+  const thisWeek = sessionsBetween(shown, weekStart, addDays(startOfDay(now), 1));
 
   // Group by day: newest day first, and within a day, earliest session first.
   const days = new Map<number, Session[]>();
@@ -87,19 +100,14 @@ export function Log() {
       <AppHeader current="log" border />
       <div className="wl-split wl-log-split">
         <div className="wl-split-main wl-log-main">
-          <div>
-            <h1 className="wl-h1">Session log</h1>
-            <p className="wl-log-sub">
-              {thisWeek.length} {thisWeek.length === 1 ? "session" : "sessions"} this week · {formatHM(totalSeconds(thisWeek))}
-            </p>
-          </div>
-
-          <div role="group" aria-label="Filter by project" className="wl-log-chips">
-            {[{ id: "all", label: "All" }, ...chips].map((c) => (
-              <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
-                {c.label}
-              </button>
-            ))}
+          <div className="wl-log-head">
+            <div>
+              <h1 className="wl-h1">Session log</h1>
+              <p className="wl-log-sub">
+                {thisWeek.length} {thisWeek.length === 1 ? "session" : "sessions"} this week · {formatHM(totalSeconds(thisWeek))}
+              </p>
+            </div>
+            <ProjectFilter options={options} value={active} onChange={setFilter} />
           </div>
 
           <div className="wl-log-days">
@@ -182,6 +190,118 @@ export function Log() {
         <div className="wl-undo-bar" role="status">
           <span>Session deleted</span>
           <button type="button" onClick={undo}>Undo</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type FilterOption = { id: string; label: string; count: number };
+
+// The project filter: a small grey button that opens a menu of options.
+// Escape, Tab or a click outside closes it; arrow keys (and Home/End) move
+// through the options; focus goes back to the button when it closes.
+function ProjectFilter({ options, value, onChange }: {
+  options: FilterOption[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const current = options.find((o) => o.id === value) ?? options[0];
+
+  const items = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
+
+  function close() {
+    setOpen(false);
+    button.current?.focus();
+  }
+
+  // On opening, focus the checked option.
+  useLayoutEffect(() => {
+    if (open) menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  }, [open]);
+
+  // A click outside closes it. Focus goes back to the button, unless the
+  // click landed on something that takes focus itself.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (menu.current?.contains(t) || button.current?.contains(t)) return;
+      setOpen(false);
+      if (!t.closest?.("button, a, input, textarea, select, [tabindex]")) setTimeout(() => button.current?.focus());
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  function onMenuKey(e: KeyboardEvent) {
+    const list = items();
+    const i = list.indexOf(document.activeElement as HTMLButtonElement);
+    const next = {
+      ArrowDown: (i + 1) % list.length,
+      ArrowUp: (i - 1 + list.length) % list.length,
+      Home: 0,
+      End: list.length - 1,
+    }[e.key];
+    if (next !== undefined) {
+      e.preventDefault();
+      list[next]?.focus();
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      close();
+    }
+  }
+
+  function onButtonKey(e: KeyboardEvent) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setOpen(true);
+    }
+  }
+
+  return (
+    <div className="wl-proj">
+      <button
+        ref={button}
+        type="button"
+        className="wl-proj-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={onButtonKey}
+      >
+        <span className="wl-proj-label">{current.label}</span>
+        <svg className="wl-proj-chevron" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && (
+        <div ref={menu} id={menuId} role="menu" aria-label="Filter by project" className="wl-proj-menu" onKeyDown={onMenuKey}>
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={o.id === current.id}
+              tabIndex={-1}
+              className="wl-proj-opt"
+              onClick={() => {
+                onChange(o.id);
+                close();
+              }}
+            >
+              <svg className="wl-proj-check" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="wl-proj-name">{o.label}</span>
+              <span className="wl-proj-count">{o.count}</span>
+            </button>
+          ))}
         </div>
       )}
     </div>

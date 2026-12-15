@@ -25,6 +25,7 @@ body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF P
 @keyframes wl-rise{from{opacity:0;transform:translate(-4px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
 .wl-row{max-height:80px;transition:background .15s ease}.wl-row:hover{background:#f5f5f7}.wl-tick{opacity:.3;transition:opacity .15s ease,background .15s ease}.wl-row:hover .wl-tick,.wl-tick:focus-visible,.wl-finish .wl-tick{opacity:1}.wl-tick:hover{background:#e8e8ed}.wl-finish{animation:wl-out .75s ease forwards;overflow:hidden}.wl-paused *{animation-play-state:paused!important}.wl-in{animation:wl-in .45s ease both}
 @media (prefers-reduced-motion:reduce){}
+.wl-opt:hover{background:#f2f2f4!important}
 </style>
 </helmet>
 <div style="width:1280px;height:800px;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
@@ -35,80 +36,88 @@ body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF P
   </div>
   <div style="flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0">
     <div style="padding:36px 48px 0;display:flex;flex-direction:column;gap:20px;min-height:0;overflow:hidden;border-right:1px solid rgba(0,0,0,.06)">
-      <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.025em">Session log</h1><p style="margin:6px 0 0;font-size:15px;color:#6e6e73">7 sessions this week · 6h 42m</p></div>
-      <div role="group" aria-label="Filter by project" style="display:flex;flex-wrap:wrap;gap:6px">
-        <button type="button" aria-pressed="true" style="padding:6px 14px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer">All</button>
-        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Thesis — Chapter 3</button>
-        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Japanese N3 prep</button>
-        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Portfolio redesign</button>
-        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Rust async runtime</button>
-        <button type="button" aria-pressed="false" style="padding:6px 14px;border:0;border-radius:999px;background:#f2f2f4;color:#3a3a3e;font:inherit;font-size:13px;cursor:pointer">Explore</button>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+        <div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.025em">Session log</h1><p style="margin:6px 0 0;font-size:15px;color:#6e6e73">{{ subtitle }}</p></div>
+        <div style="position:relative;margin-top:2px">
+          <button type="button" onClick="{{ toggleMenu }}" aria-haspopup="menu" aria-expanded="{{ menuExp }}" aria-controls="wl-proj-menu" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 14px;border:0;border-radius:8px;background:#f2f2f4;font:inherit;font-size:13px;font-weight:500;color:#1d1d1f;cursor:pointer">{{ projLabel }}<svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+            <div id="wl-proj-menu" role="menu" aria-label="Filter by project" style="position:absolute;right:0;top:40px;z-index:10;width:250px;padding:6px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.12);display:flex;flex-direction:column">
+              <sc-for list="{{ projOpts }}" as="o" hint-placeholder-count="6">
+                <button type="button" role="menuitemradio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" class="wl-opt" style="display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;color:#1d1d1f;text-align:left;cursor:pointer">
+                  <span style="display:flex;color:#1d1d1f;opacity:{{ o.check }}"><svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+                  <span style="font-weight:{{ o.fw }}">{{ o.name }}</span>
+                  <span style="font-size:12px;color:#6e6e73;font-variant-numeric:tabular-nums">{{ o.count }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:16px">
+            <div style="display:flex;flex-direction:column;gap:16px">
         
-          <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-if value="{{ dayShow.d0 }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:2px">
             <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Today</span><span style="font-weight:400;font-variant-numeric:tabular-nums">2h 42m</span></div>
             
-              <button type="button" onClick="{{ sel.s1.pick }}" aria-pressed="{{ sel.s1.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s1.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s1.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s1.pick }}" aria-pressed="{{ sel.s1.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s1.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">9:12 – 10:37 AM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Thesis — Chapter 3</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Draft section 3.2 — the methods paragraph</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ececf0;color:#45454a">Partly</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 25m</span>
-              </button>
+              </button></sc-if>
             
-              <button type="button" onClick="{{ sel.s2.pick }}" aria-pressed="{{ sel.s2.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s2.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s2.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s2.pick }}" aria-pressed="{{ sel.s2.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s2.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">11:05 – 11:50 AM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Japanese N3 prep</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Finish grammar unit 7</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">45m</span>
-              </button>
+              </button></sc-if>
             
-              <button type="button" onClick="{{ sel.s3.pick }}" aria-pressed="{{ sel.s3.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s3.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s3.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s3.pick }}" aria-pressed="{{ sel.s3.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s3.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">2:20 – 2:52 PM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Explore</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">How Postgres stores a row on disk</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">32m</span>
-              </button>
+              </button></sc-if>
             
-          </div>
+          </div></sc-if>
         
-          <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-if value="{{ dayShow.d1 }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:2px">
             <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Yesterday</span><span style="font-weight:400;font-variant-numeric:tabular-nums">2h 20m</span></div>
             
-              <button type="button" onClick="{{ sel.s4.pick }}" aria-pressed="{{ sel.s4.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s4.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s4.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s4.pick }}" aria-pressed="{{ sel.s4.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s4.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">8:40 – 9:30 AM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Portfolio redesign</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pick the case study for the hero section</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">50m</span>
-              </button>
+              </button></sc-if>
             
-              <button type="button" onClick="{{ sel.s5.pick }}" aria-pressed="{{ sel.s5.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s5.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s5.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s5.pick }}" aria-pressed="{{ sel.s5.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s5.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">4:10 – 5:40 PM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Thesis — Chapter 3</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Outline chapter 3</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.94 0.05 150);color:oklch(0.36 0.1 150)">Hit</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 30m</span>
-              </button>
+              </button></sc-if>
             
-          </div>
+          </div></sc-if>
         
-          <div style="display:flex;flex-direction:column;gap:2px">
+          <sc-if value="{{ dayShow.d2 }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:2px">
             <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#5c5c61;padding:0 14px 6px"><span>Tuesday, November 17</span><span style="font-weight:400;font-variant-numeric:tabular-nums">1h 40m</span></div>
             
-              <button type="button" onClick="{{ sel.s6.pick }}" aria-pressed="{{ sel.s6.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s6.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s6.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s6.pick }}" aria-pressed="{{ sel.s6.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s6.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">10:00 – 10:25 AM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Rust async runtime</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Read the chapter on executors</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:oklch(0.95 0.035 60);color:oklch(0.42 0.1 55)">Missed</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">25m</span>
-              </button>
+              </button></sc-if>
             
-              <button type="button" onClick="{{ sel.s7.pick }}" aria-pressed="{{ sel.s7.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s7.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
+              <sc-if value="{{ sel.s7.show }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ sel.s7.pick }}" aria-pressed="{{ sel.s7.pressed }}" style="width:100%;box-sizing:border-box;display:grid;grid-template-columns:130px minmax(0,1fr) auto 64px;align-items:center;gap:16px;padding:10px 14px;border:0;border-radius:10px;background:{{ sel.s7.bg }};font:inherit;color:inherit;text-align:left;cursor:pointer">
                 <span style="font-size:13px;color:#5c5c61;font-variant-numeric:tabular-nums">7:30 – 8:45 PM</span>
                 <span style="min-width:0"><span style="display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Japanese N3 prep</span><span style="display:block;font-size:12px;color:#6e6e73;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mock test, listening section</span></span>
                 <span style="font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ececf0;color:#45454a">Partly</span>
                 <span style="font-size:13px;text-align:right;font-variant-numeric:tabular-nums">1h 15m</span>
-              </button>
+              </button></sc-if>
             
-          </div>
+          </div></sc-if>
         
       </div>
     </div>
@@ -124,7 +133,7 @@ body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF P
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
 class Component extends DCLogic {
-  state = { sel: 's1' };
+  state = { sel: 's1', proj: 'All', menu: false };
   renderVals() {
     const days = [
       ['Thursday, November 19', [
@@ -139,14 +148,23 @@ class Component extends DCLogic {
         ['s7', '7:30 – 8:45 PM', 'Japanese N3 prep', '1:15:44', 'Mock test, listening section', 'Partly', 'Scored 21 of 30. Weak on fast casual speech.']]]
     ];
     const badge = { Hit: ['oklch(0.94 0.05 150)', 'oklch(0.36 0.1 150)'], Partly: ['#ececf0', '#45454a'], Missed: ['oklch(0.95 0.035 60)', 'oklch(0.42 0.1 55)'] };
-    const sel = {};
+    const sel = {}; const dayShow = {};
     let detail = null;
-    days.forEach(([date, ss]) => ss.forEach(([id, range, project, durLong, goal, outcome, output]) => {
+    const pf = this.state.proj;
+    const secs = t => { const [h, m, x] = t.split(':').map(Number); return h * 3600 + m * 60 + x; };
+    const counts = {}; let n = 0, tot = 0;
+    days.forEach(([date, ss], di) => { let any = false; ss.forEach(([id, range, project, durLong, goal, outcome, output]) => {
+      counts[project] = (counts[project] || 0) + 1;
+      const show = pf === 'All' || project === pf; if (show) { any = true; n++; tot += secs(durLong); }
       const on = this.state.sel === id;
-      sel[id] = { bg: on ? '#f0f0f3' : 'transparent', pressed: on, pick: () => this.setState({ sel: id }) };
+      sel[id] = { show, bg: on ? '#f0f0f3' : 'transparent', pressed: on, pick: () => this.setState({ sel: id }) };
       if (on) detail = { dateLabel: date, project, durLong, range, goal, outcome, output, badgeBg: badge[outcome][0], badgeFg: badge[outcome][1] };
-    }));
-    return { sel, logDetail: detail };
+    }); dayShow['d' + di] = any; });
+    const all = days.reduce((a, d) => a + d[1].length, 0);
+    const names = ['All'].concat(Object.keys(counts));
+    const projOpts = names.map(nm => { const on = pf === nm; return { name: nm === 'All' ? 'All projects' : nm, count: String(nm === 'All' ? all : counts[nm]), on: on ? 'true' : 'false', check: on ? 1 : 0, fw: on ? 600 : 400, pick: () => this.setState({ proj: nm, menu: false }) }; });
+    const hm = s2 => { const m = Math.round(s2 / 60); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
+    return { sel, dayShow, logDetail: detail, projOpts, projLabel: pf === 'All' ? 'All projects' : pf, menuOpen: this.state.menu, menuExp: this.state.menu ? 'true' : 'false', toggleMenu: () => this.setState(st => ({ menu: !st.menu })), subtitle: n + (n === 1 ? ' session' : ' sessions') + ' this week · ' + hm(tot) };
   }
 }
 </script>
