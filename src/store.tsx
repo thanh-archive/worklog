@@ -48,7 +48,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
   }
 
-  // The database says this session already ended (no ping for 3 minutes,
+  // The database says this session already ended (no ping for 3 hours,
   // or ended in another tab). Take its saved times and open Finish for it,
   // so an outcome and output can still be added.
   async function sessionEndedElsewhere(id: string) {
@@ -65,16 +65,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Heartbeat (real mode, while a session is open, running or paused):
   // - ping every 60 seconds, and right away when the tab comes back into view
   // - as the tab closes, ask the database to end the session (best effort)
-  // Pings wait behind earlier writes, so the first one can't beat the insert.
+  // Pings wait for the writes queued so far (the session's insert), so the
+  // first one can't beat it. They don't join the queue themselves: a slow
+  // or stuck save must not hold up the heartbeat.
+  // A hidden tab may be suspended by the browser (Safari: after 8 minutes)
+  // and stop pinging; the database allows 3 hours of silence, and the ping
+  // on coming back into view carries the session on.
   const runningId = mode === "real" ? (running?.id ?? null) : null;
   useEffect(() => {
     if (!runningId) return;
+    const saved = writes.current;
     const ping = () => {
-      writes.current = writes.current.then(async () => {
+      void saved.then(async () => {
         try {
           if (!(await db.pingSession(runningId))) await sessionEndedElsewhere(runningId);
-        } catch {
+        } catch (e) {
           // Offline or a hiccup: try again at the next ping.
+          console.warn("Heartbeat ping failed:", e);
         }
       });
     };

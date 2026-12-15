@@ -78,7 +78,7 @@ Each person's own counts for the shared questions.
 | paused_seconds | int | Total paused time |
 | outcome | text, nullable | `hit`, `partly` or `missed` |
 | output | text, nullable | "What did you produce?" |
-| end_reason | text, nullable | `stopped` (Stop pressed), `tab_closed` (ended as the tab closed) or `timeout` (no ping for 3 minutes) |
+| end_reason | text, nullable | `stopped` (Stop pressed), `tab_closed` (ended as the tab closed) or `timeout` (no ping for 3 hours) |
 
 ### sync_runs
 The log of the shared question sync. Read by the server only.
@@ -119,7 +119,7 @@ The log of the shared question sync. Read by the server only.
 ### Sessions
 - Goal is optional.
 - **Pause:** sets `paused_at`. Resume adds the paused time to `paused_seconds`.
-- **Close tab = end session:** while a session is open (running or paused) the app pings every 60 seconds. As the tab closes it tries to end the session at once (`end_reason = tab_closed`). The backup: a job runs every 5 minutes and ends any session with no ping for 3 minutes: `ended_at = last_ping_at`, paused time up to the last ping added, `end_reason = timeout`, no output. A ping that arrives over 3 minutes late ends the session the same way.
+- **Close tab = end session:** while a session is open (running or paused) the app pings every 60 seconds. As the tab closes it tries to end the session at once (`end_reason = tab_closed`). The backup: a job runs every 5 minutes and ends any session with no ping for 3 hours: `ended_at = last_ping_at`, paused time up to the last ping added, `end_reason = timeout`, no output. A ping that arrives over 3 hours late ends the session the same way. The window is long because browsers suspend hidden tabs (Safari after 8 minutes), which stops the pings while the person is still working; coming back to the tab pings at once and the session carries on. Laptop sleep under 3 hours counts as session time.
 - **Ended on its own:** if the app finds the session already ended (laptop slept), it opens Finish for it with a short note, so you can still add an outcome and output.
 - **Outcome labels:** Hit, Partly, Missed.
 
