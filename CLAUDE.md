@@ -70,8 +70,10 @@ The user is learning. Explain each command in one plain line before running it.
   (read). Stop saves ended_at; Save adds outcome/output; Discard deletes.
 - Heartbeat: the store pings `ping_session` every 60 s while a session is
   open; tab close calls `end_my_session` (keepalive fetch); pg_cron runs
-  `end_stale_sessions()` every 5 min. end_reason: stopped | tab_closed |
-  timeout. A session ended by the database opens Finish with a note.
+  `end_stale_sessions()` every 5 min, ending sessions silent for 3 hours
+  (not minutes: Safari suspends hidden tabs after 8 min, so pings stop
+  while the person works). end_reason: stopped | tab_closed | timeout.
+  A session ended by the database opens Finish with a note.
 - Database tests (`supabase/tests/`) run the real migrations in PGlite.
 - Explore questions are one shared list (`questions`, read-only for
   everyone signed in); each person's times shown live in `question_views`.

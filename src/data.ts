@@ -43,7 +43,7 @@ export type Session = {
 };
 
 // stopped = Stop pressed. tab_closed = ended as the tab closed.
-// timeout = no ping for 3 minutes, ended by the database.
+// timeout = no ping for 3 hours, ended by the database.
 export type EndReason = "stopped" | "tab_closed" | "timeout";
 
 export type AppData = {
@@ -230,7 +230,7 @@ export async function markQuestionShown(id: string) {
 // ---------------------------------------------------------------- heartbeat
 
 // "Still here." Sets last_ping_at to the database's clock. Returns false if
-// the session has already ended (no ping for 3 minutes, or ended elsewhere).
+// the session has already ended (no ping for 3 hours, or ended elsewhere).
 export async function pingSession(id: string): Promise<boolean> {
   return check(await supabase.rpc("ping_session", { p_session_id: id })) === true;
 }

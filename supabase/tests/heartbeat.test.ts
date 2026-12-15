@@ -50,8 +50,8 @@ const as = <T>(who: string | null, sql: string) => runAs<T>(db, who, sql);
 const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`;
 
 describe("end_stale_sessions", () => {
-  it("ends a session with no ping for over 3 minutes: ended_at = last ping, end_reason = timeout", async () => {
-    await addSession({ id: id(1), started: "now() - interval '1 hour'", lastPing: "now() - interval '10 minutes'" });
+  it("ends a session with no ping for over 3 hours: ended_at = last ping, end_reason = timeout", async () => {
+    await addSession({ id: id(1), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'" });
     expect(await endStale()).toBe(1);
     const r = await row(id(1));
     expect(r.ended_at).toEqual(r.last_ping_at);
@@ -59,10 +59,16 @@ describe("end_stale_sessions", () => {
     expect(r.paused_seconds).toBe(0);
   });
 
-  it("leaves a session alone if it pinged within the last 3 minutes", async () => {
-    await addSession({ id: id(2), started: "now() - interval '1 hour'", lastPing: "now() - interval '2 minutes'" });
+  it("leaves a session alone if it pinged within the last 3 hours", async () => {
+    await addSession({ id: id(2), started: "now() - interval '5 hours'", lastPing: "now() - interval '2 hours 50 minutes'" });
     expect(await endStale()).toBe(0);
     expect((await row(id(2))).ended_at).toBeNull();
+  });
+
+  it("leaves a session alone after a short silence (Safari suspends hidden tabs after 8 minutes)", async () => {
+    await addSession({ id: id(16), started: "now() - interval '1 hour'", lastPing: "now() - interval '50 minutes'" });
+    expect(await endStale()).toBe(0);
+    expect((await row(id(16))).ended_at).toBeNull();
   });
 
   it("leaves already-ended sessions alone", async () => {
@@ -73,10 +79,10 @@ describe("end_stale_sessions", () => {
   });
 
   it("if paused, adds the paused time up to the last ping and clears paused_at", async () => {
-    // Paused 20 minutes ago, last ping 10 minutes ago, 5 minutes paused before that.
+    // Paused 10 minutes before the last ping (4 hours ago), 5 minutes paused before that.
     await addSession({
-      id: id(4), started: "now() - interval '1 hour'", lastPing: "now() - interval '10 minutes'",
-      pausedAt: "now() - interval '20 minutes'", pausedSeconds: 300,
+      id: id(4), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'",
+      pausedAt: "now() - interval '4 hours 10 minutes'", pausedSeconds: 300,
     });
     await endStale();
     const r = await row(id(4));
@@ -87,22 +93,22 @@ describe("end_stale_sessions", () => {
 
   it("a pause that started after the last ping adds nothing", async () => {
     await addSession({
-      id: id(5), started: "now() - interval '1 hour'", lastPing: "now() - interval '10 minutes'",
-      pausedAt: "now() - interval '8 minutes'", pausedSeconds: 60,
+      id: id(5), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'",
+      pausedAt: "now() - interval '3 hours 58 minutes'", pausedSeconds: 60,
     });
     await endStale();
     expect((await row(id(5))).paused_seconds).toBe(60);
   });
 
   it("ends stale sessions for every person at once and reports how many", async () => {
-    await addSession({ id: id(6), started: "now() - interval '1 hour'", lastPing: "now() - interval '5 minutes'" });
-    await addSession({ id: id(7), user: BO, started: "now() - interval '1 hour'", lastPing: "now() - interval '5 minutes'" });
+    await addSession({ id: id(6), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'" });
+    await addSession({ id: id(7), user: BO, started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'" });
     expect(await endStale()).toBe(2);
   });
 
   it("an odd row (last ping before start) still ends cleanly and doesn't block the others", async () => {
-    await addSession({ id: id(8), started: "now() - interval '30 minutes'", lastPing: "now() - interval '40 minutes'" });
-    await addSession({ id: id(9), user: BO, started: "now() - interval '1 hour'", lastPing: "now() - interval '5 minutes'" });
+    await addSession({ id: id(8), started: "now() - interval '4 hours'", lastPing: "now() - interval '5 hours'" });
+    await addSession({ id: id(9), user: BO, started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'" });
     expect(await endStale()).toBe(2);
     const r = await (await db.query<{ same: boolean; paused_seconds: number }>(
       `select ended_at = started_at as same, paused_seconds from public.sessions where id = '${id(8)}'`,
@@ -125,22 +131,28 @@ describe("ping_session", () => {
   });
 
   it("returns false for a session that already ended (so the app opens Finish)", async () => {
-    await addSession({ id: id(11), started: "now() - interval '1 hour'", lastPing: "now() - interval '10 minutes'" });
+    await addSession({ id: id(11), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'" });
     await endStale();
     expect(await as(ANN, `select public.ping_session('${id(11)}') as ok`)).toEqual([{ ok: false }]);
   });
 
-  it("a ping over 3 minutes late ends the session like the job would, and returns false", async () => {
-    // Laptop slept 4 minutes; the 5-minute job hasn't run yet.
+  it("a ping 10 minutes late (tab was suspended) keeps the session going", async () => {
+    await addSession({ id: id(17), started: "now() - interval '1 hour'", lastPing: "now() - interval '10 minutes'" });
+    expect(await as(ANN, `select public.ping_session('${id(17)}') as ok`)).toEqual([{ ok: true }]);
+    expect((await row(id(17))).ended_at).toBeNull();
+  });
+
+  it("a ping over 3 hours late ends the session like the job would, and returns false", async () => {
+    // Tab came back after 4 hours; the 5-minute job hasn't run yet.
     await addSession({
-      id: id(15), started: "now() - interval '1 hour'", lastPing: "now() - interval '4 minutes'",
-      pausedAt: "now() - interval '6 minutes'", pausedSeconds: 0,
+      id: id(15), started: "now() - interval '5 hours'", lastPing: "now() - interval '4 hours'",
+      pausedAt: "now() - interval '4 hours 2 minutes'", pausedSeconds: 0,
     });
     expect(await as(ANN, `select public.ping_session('${id(15)}') as ok`)).toEqual([{ ok: false }]);
     const r = await row(id(15));
     expect(r.end_reason).toBe("timeout");
     expect(r.ended_at).toEqual(r.last_ping_at);
-    expect(r.paused_seconds).toBe(120); // paused 6 min ago, last ping 4 min ago
+    expect(r.paused_seconds).toBe(120); // paused 2 min before the last ping
     expect(r.paused_at).toBeNull();
   });
 
