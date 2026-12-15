@@ -118,6 +118,8 @@
   --radius-pill: 999px;
   --radius-nav: 9px;
   --radius-nav-item: 7px;
+  --radius-menu: 12px;       /* dropdown menus (Log's project filter) */
+  --radius-menu-item: 8px;   /* a dropdown's button and its options */
 
   /* Motion */
   /* How long each blob takes for one loop, blobs 1–4 in order. The only
