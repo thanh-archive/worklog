@@ -272,6 +272,32 @@ export function endSessionOnClose(id: string) {
   });
 }
 
+// ---------------------------------------------------------------- calendars for analysis
+
+// A calendar connected in Settings → "Use my calendar in analysis". The link
+// itself never comes back from the server.
+export type ConnectedCalendar = {
+  id: string;
+  createdAt: string;
+  events: number | null; // timed events in the last 8 weeks; null = couldn't read it
+  error: string | null; // why it couldn't be read
+};
+
+// Checks the link on the server (save-calendar), then saves it.
+export async function connectCalendar(url: string): Promise<ConnectedCalendar> {
+  return callFunction<ConnectedCalendar>("save-calendar", { action: "save", url });
+}
+
+// Your connected calendars, each read again to count its events.
+export async function connectedCalendars(): Promise<ConnectedCalendar[]> {
+  return (await callFunction<{ calendars: ConnectedCalendar[] }>("save-calendar", { action: "status" })).calendars;
+}
+
+// Row-level security lets you delete only your own.
+export async function removeCalendar(id: string) {
+  check(await supabase.from("calendar_sources").delete().eq("id", id));
+}
+
 // ---------------------------------------------------------------- question sync
 
 // The Edge Functions answer errors as JSON { error }. Turn that into an Error

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { ContactDeveloper } from "../components/ContactDeveloper";
 import {
-  calendarFeedUrl, googleSubscribeUrl, markCalendarInGoogle, myCalendarFeed, replaceCalendarToken,
-  type CalendarFeed, type SyncResult, type SyncStatus,
+  calendarFeedUrl, connectCalendar, connectedCalendars, googleSubscribeUrl, markCalendarInGoogle, myCalendarFeed,
+  removeCalendar, replaceCalendarToken,
+  type CalendarFeed, type ConnectedCalendar, type SyncResult, type SyncStatus,
 } from "../data";
 import { isAdmin } from "../lib/admin";
 import { formatAgo } from "../lib/stats";
@@ -211,7 +212,141 @@ function CalendarSection() {
           </div>
         )}
       </div>
+      <AnalysisCalendars demo={demo} />
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- calendars for analysis
+
+const MAX_CALENDARS = 3;
+
+// "Use my calendar in analysis": up to 3 secret iCal links. Once saved, a
+// link is never shown again (the server doesn't send it back).
+function AnalysisCalendars({ demo }: { demo: boolean }) {
+  const [calendars, setCalendars] = useState<ConnectedCalendar[] | null>(null); // null = loading
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    if (demo) return; // demo mode has no account to read
+    let current = true;
+    connectedCalendars()
+      .then((list) => current && setCalendars(list))
+      .catch((e: Error) => {
+        if (!current) return;
+        setCalendars([]);
+        setError(`Couldn’t load your calendars: ${e.message}`);
+      });
+    return () => {
+      current = false;
+    };
+  }, [demo]);
+
+  async function connect(e: FormEvent) {
+    e.preventDefault();
+    if (!link.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const saved = await connectCalendar(link);
+      setCalendars((list) => [...(list ?? []), saved]);
+      setLink(""); // the link isn't kept anywhere in the app
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await removeCalendar(id);
+      setCalendars((list) => (list ?? []).filter((c) => c.id !== id));
+    } catch (err) {
+      setError(`Couldn’t remove it: ${(err as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const loaded = demo ? [] : calendars; // null = still loading
+  const list = loaded ?? [];
+  return (
+    <div className="wl-settings-card wl-settings-calendar">
+      <div>
+        <div className="wl-settings-name">Use my calendar in analysis</div>
+        <div className="wl-settings-sub">
+          Paste your calendar’s secret iCal link. Worklog reads event times to find when you work best. When you click
+          Analyze, titles of events next to your sessions are sent to Claude.
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="wl-settings-linkbtn"
+        onClick={() => setHelpOpen((o) => !o)}
+        aria-expanded={helpOpen}
+        aria-controls="wl-ical-help"
+      >
+        Where do I find it?
+      </button>
+      {helpOpen && (
+        <div id="wl-ical-help" className="wl-in wl-settings-help">
+          <ol className="wl-settings-steps">
+            <li>Open Google Calendar and go to Settings.</li>
+            <li>Under “Settings for my calendars”, pick your calendar.</li>
+            <li>Open “Integrate calendar”.</li>
+            <li>Copy “Secret address in iCal format”.</li>
+          </ol>
+          <div className="wl-settings-sub">Outlook and Apple Calendar have a similar publish link.</div>
+        </div>
+      )}
+
+      {loaded === null && <div className="wl-settings-sub">Checking your calendars…</div>}
+      {list.map((c) => (
+        <div key={c.id} className="wl-in wl-settings-row wl-settings-source">
+          {c.events !== null ? (
+            <div className="wl-settings-name wl-settings-on">
+              <span aria-hidden="true" className="wl-settings-on-dot" />
+              Connected · {c.events} {c.events === 1 ? "event" : "events"} in the last 8 weeks
+            </div>
+          ) : (
+            <div>
+              <div className="wl-settings-name">Connected, but couldn’t read it</div>
+              <div className="wl-settings-sub">{c.error}</div>
+            </div>
+          )}
+          <button type="button" className="wl-settings-btn2" onClick={() => remove(c.id)} disabled={busy}>Remove</button>
+        </div>
+      ))}
+
+      {loaded !== null && list.length < MAX_CALENDARS && (
+        <form className="wl-settings-copy" onSubmit={connect}>
+          <label htmlFor="wl-ical" className="wl-visually-hidden">Secret iCal link</label>
+          <input
+            id="wl-ical"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={list.length ? "Add another calendar’s iCal link" : "https://calendar.google.com/calendar/ical/…/basic.ics"}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            className="wl-settings-input"
+            disabled={busy || demo}
+          />
+          <button type="submit" className="wl-settings-copybtn" disabled={busy || demo || !link.trim()}>
+            {busy ? "Checking…" : "Connect"}
+          </button>
+        </form>
+      )}
+      {error && <div className="wl-settings-error" role="alert">{error}</div>}
+    </div>
   );
 }
 
