@@ -105,6 +105,13 @@ describe("analyze-period", () => {
     expect(vi.mocked(deps.sessions).mock.calls[0].slice(1)).toEqual([at(10, 19, 0), at(12, 14, 0)]); // 8 weeks to the week's end
     expect(vi.mocked(deps.calendar).mock.calls[0][2]).toBe(at(12, 24, 0)); // through the next 7 days
   });
+
+  it("goes on without the calendar when it can't be read, and names the step that failed", async () => {
+    const deps = world([JSON.stringify(GOOD)], FOUR, { calendar: vi.fn(async () => { throw new Error("CPU"); }) });
+    expect((await ask(deps)).headline).toBe(GOOD.headline);
+    const failing = world([], FOUR, { sessions: vi.fn(async () => { throw new Error("relation missing"); }) });
+    await expect(ask(failing)).rejects.toThrow("reading your sessions: relation missing");
+  });
 });
 
 describe("readAnalysis", () => {

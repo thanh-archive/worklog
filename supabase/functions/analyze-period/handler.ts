@@ -47,6 +47,23 @@ export class HttpError extends Error {
   }
 }
 
+// An unexpected failure, labelled with the step it happened in, so the
+// panel (and the logs) can say what went wrong.
+export class StepError extends Error {
+  constructor(readonly step: string, cause: unknown) {
+    super(`${step}: ${cause instanceof Error ? cause.message : String(cause)}`.slice(0, 300));
+  }
+}
+
+async function step<T>(name: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof HttpError || e instanceof StepError) throw e;
+    throw new StepError(name, e);
+  }
+}
+
 // The JSON shape Claude must return (structured outputs).
 const text = { anyOf: [{ type: "string" }, { type: "null" }] };
 export const ANALYSIS_SCHEMA = {
@@ -101,7 +118,7 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   if (typeof startText !== "string" || typeof type !== "string") throw new HttpError(400, "Send period_type and period_start.");
 
   const now = deps.now();
-  const me = await deps.user(userId);
+  const me = await step("reading your account", () => deps.user(userId));
   let zone: Zone;
   try {
     zone = new Zone(me.timeZone);
@@ -109,33 +126,37 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
     zone = new Zone("UTC");
   }
   const period = resolvePeriod(type as PeriodType, Date.parse(startText), zone, now, me.createdAt);
-  if (!period) throw new HttpError(400, "That isn't the start of a period.");
+  if (!period) throw new HttpError(400, `That isn't the start of a period (${type} ${startText}, time zone ${zone.name}).`);
 
   // 1. The numbers.
   const baseline = baselineWindow(period, zone);
   const from = Math.min(baseline.start, period.previous?.start ?? baseline.start);
-  const sessions = await deps.sessions(userId, from, period.end);
-  const events = await deps.calendar(userId, from - 60 * 60_000, zone.addDays(zone.startOfDay(now), 8));
+  const sessions = await step("reading your sessions", () => deps.sessions(userId, from, period.end));
+  // A calendar that can't be read never stops the analysis: it's left out.
+  const events = await deps.calendar(userId, from - 60 * 60_000, zone.addDays(zone.startOfDay(now), 8)).catch((e) => {
+    console.warn(`analyze-period: calendars skipped: ${e instanceof Error ? e.message : e}`);
+    return null;
+  });
   const input = buildAnalysisInput({ period, zone, now, sessions, events });
   const message = userMessage(period, zone, input);
 
   // 2. The cache.
   const key = new Date(period.start).toISOString();
   const inputHash = await sha256(JSON.stringify([MODEL, SYSTEM_PROMPT, message]));
-  const saved = await deps.cached(userId, period.type, key);
+  const saved = await step("reading the saved analysis", () => deps.cached(userId, period.type, key));
   if (saved && saved.inputHash === inputHash) return { ...saved.result, cached: true };
 
   // 3. Claude.
-  if (!(await deps.claimCall(userId))) {
+  if (!(await step("checking today's limit", () => deps.claimCall(userId)))) {
     throw new HttpError(429, `You've run ${DAILY_LIMIT} analyses in the last day. Try again tomorrow.`);
   }
   let analysis: Analysis | null = null;
   for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
-    analysis = readAnalysis(await deps.claude(SYSTEM_PROMPT, message), input.this_period.sessions);
+    analysis = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)), input.this_period.sessions);
   }
   if (!analysis) throw new Error("Claude's reply didn't have the right shape twice.");
 
   const result: AnalysisResult = { ...analysis, label: period.label, sessions: input.baseline.sessions, span: input.baseline.span };
-  await deps.save(userId, period.type, key, inputHash, result);
+  await step("saving the analysis", () => deps.save(userId, period.type, key, inputHash, result));
   return { ...result, cached: false };
 }
