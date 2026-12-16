@@ -15,7 +15,7 @@
 // it's tested with Vitest (calendar.test.ts) like the other modules.
 import ICAL from "ical.js";
 
-export const MAX_CALENDARS = 3;
+export const MAX_CALENDARS = 5;
 export const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BYTES = 5_000_000;
 const MAX_REDIRECTS = 3;
