@@ -51,7 +51,11 @@ export class HttpError extends Error {
 // panel (and the logs) can say what went wrong.
 export class StepError extends Error {
   constructor(readonly step: string, cause: unknown) {
-    super(`${step}: ${cause instanceof Error ? cause.message : String(cause)}`.slice(0, 300));
+    // Supabase errors are plain objects with a message, not Errors.
+    const text = cause instanceof Error ? cause.message
+      : typeof cause === "object" && cause && "message" in cause ? String((cause as { message: unknown }).message)
+      : String(cause);
+    super(`${step}: ${text}`.slice(0, 300));
   }
 }
 

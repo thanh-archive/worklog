@@ -60,3 +60,13 @@ describe("claim_analysis_call", () => {
     expect(await as(ANN, "select * from public.analysis_calls")).toMatch(/permission denied/);
   });
 });
+
+describe("what analyze-period reads", () => {
+  it("the server can read time zones, sessions and projects, but not change them", async () => {
+    expect(await as("service_role", "select count(*)::int as n from public.users where id = '" + ANN + "'")).toEqual([{ n: 1 }]);
+    expect(await as("service_role", "select count(*)::int as n from public.sessions")).toEqual([{ n: 0 }]);
+    expect(await as("service_role", "select count(*)::int as n from public.projects")).toEqual([{ n: 0 }]);
+    expect(await as("service_role", "update public.users set time_zone = 'Asia/Tokyo'")).toMatch(/permission denied/);
+    expect(await as("service_role", "delete from public.sessions")).toMatch(/permission denied/);
+  });
+});

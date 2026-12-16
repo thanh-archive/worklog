@@ -111,6 +111,8 @@ describe("analyze-period", () => {
     expect((await ask(deps)).headline).toBe(GOOD.headline);
     const failing = world([], FOUR, { sessions: vi.fn(async () => { throw new Error("relation missing"); }) });
     await expect(ask(failing)).rejects.toThrow("reading your sessions: relation missing");
+    const denied = world([], FOUR, { user: vi.fn(async () => { throw { message: "permission denied for table users", code: "42501" }; }) });
+    await expect(ask(denied)).rejects.toThrow("reading your account: permission denied for table users");
   });
 });
 
