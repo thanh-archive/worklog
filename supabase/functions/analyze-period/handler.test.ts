@@ -143,7 +143,7 @@ describe("progress", () => {
     expect(events.slice(0, 3)).toEqual([
       { step: "sessions", status: "done", detail: "3 this week, 4 in 8 weeks" },
       { step: "calendar", status: "done", detail: "1 event, 96 free hours" }, // 7 × 14 hours − 2
-      { step: "patterns", status: "done", detail: "Rhythm, calendar, output" },
+      { step: "patterns", status: "done", detail: "" },
     ]);
     expect(events.slice(3)).toEqual([1, 2, 3, 4, 5, 6, 7].map((parts) => ({ step: "writing", status: "progress", parts })));
   });

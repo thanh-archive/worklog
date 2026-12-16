@@ -293,6 +293,8 @@
 }
 .wl-analysis-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
 .wl-analysis-status { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-secondary); }
+/* While it works there's no headline below, so the label is the title: like a card title. */
+.wl-analysis-status.is-title { font-size: var(--text-md); font-weight: 600; color: var(--color-text); }
 .wl-analysis-icon { display: inline-flex; color: var(--heat-4); }
 .wl-analysis-spin { animation: wl-analysis-spin 0.9s linear infinite; }
 .wl-analysis-spin-track { stroke: var(--color-spinner-track); }
@@ -312,7 +314,7 @@
 .wl-analysis-step { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; }
 .wl-analysis-step + .wl-analysis-step { border-top: 1px solid var(--color-border-subtle); }
 .wl-analysis-step-icon { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; }
-.wl-analysis-step-name { font-size: var(--text-md); color: var(--color-text); transition: color 0.2s ease; }
+.wl-analysis-step-name { font-size: var(--text-base); color: var(--color-text); transition: color 0.2s ease; }
 .wl-analysis-step.is-running .wl-analysis-step-name { font-weight: 600; }
 .wl-analysis-step.is-waiting .wl-analysis-step-name { color: var(--color-step-waiting); }
 .wl-analysis-step-detail { font-size: var(--text-sm); color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }

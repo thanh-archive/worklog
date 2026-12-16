@@ -72,7 +72,8 @@ export function checklist(events: ProgressEvent[]): StepView[] {
   const views: StepView[] = [];
   let running = false; // one step at a time
   for (const step of STEPS) {
-    if (finished.has(step)) views.push({ name: NAMES[step], state: "done", detail: finished.get(step)! });
+    // Patterns never shows a detail (older servers sent a list of kinds).
+    if (finished.has(step)) views.push({ name: NAMES[step], state: "done", detail: step === "patterns" ? "" : finished.get(step)! });
     else {
       views.push({ name: NAMES[step], state: running ? "waiting" : "running", detail: "" });
       running = true;

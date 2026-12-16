@@ -111,6 +111,7 @@
   --text-big-time: clamp(90px, min(10.42vw, 17vh), 150px);
   --text-xs: 12px;
   --text-sm: 13px;
+  --text-base: 14px; /* Analyze checklist: the step names */
   --text-md: 15px;
   --text-lg: 20px;
   --text-stat: 40px; /* Charts: Hours, Sessions and the ring's total */

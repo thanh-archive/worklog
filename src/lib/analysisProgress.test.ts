@@ -39,7 +39,7 @@ describe("checklist", () => {
     expect(states([])).toEqual(["running", "waiting", "waiting", "waiting"]);
     expect(states([sessions])).toEqual(["done: 17 this week, 112 in 8 weeks", "running", "waiting", "waiting"]);
     expect(states([sessions, calendar, patterns])).toEqual([
-      "done: 17 this week, 112 in 8 weeks", "done: 46 events, 31 free hours", "done: Rhythm, timing, calendar, output", "running: Starting",
+      "done: 17 this week, 112 in 8 weeks", "done: 46 events, 31 free hours", "done", "running: Starting", // patterns: never a detail
     ]);
     expect(checklist([]).map((s) => s.name)).toEqual(["Gathering your sessions", "Reading your calendar", "Looking for patterns", "Writing your review"]);
   });
