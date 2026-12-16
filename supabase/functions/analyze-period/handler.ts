@@ -203,9 +203,8 @@ export async function analyzePeriod(
     ? { step: "calendar", status: "failed", detail: "Couldn't read your calendar, going on without it" }
     : { step: "calendar", status: "done", detail: events ? `${plural(input.calendarEvents, "event")}, ${plural(input.freeHours, "free hour")}` : "No calendar connected" });
 
-  // 3. Patterns: what there's enough to go on.
-  const angles = input.angles.join(", ");
-  send({ step: "patterns", status: "done", detail: angles.charAt(0).toUpperCase() + angles.slice(1) });
+  // 3. Patterns: found (no detail shown).
+  send({ step: "patterns", status: "done", detail: "" });
 
   // 4. The cache.
   const message = input.text;

@@ -78,9 +78,7 @@ describe("the analysis text", () => {
     expect(section(r.text, "Amount")).toBe("Amount\nThis week: 12.5 hours over 10 sessions.\nLast week: 12.5 hours over 10 sessions.");
     expect([r.sessions, r.latelySessions, r.calendar]).toEqual([10, 80, true]);
     expect([r.calendarEvents, r.freeHours]).toEqual([2, 96]); // 2 classes; 95.5 free hours
-    expect(r.angles).toEqual(["rhythm", "daily limit", "switching", "timing", "goals", "calendar", "output"]);
     expect(sessionCounts(lastWeekFrom(CREATED), z, CREATED, history())).toEqual({ period: 10, lately: 80 });
-    expect(text({ sessions: [], events: null }).angles).toEqual(["rhythm"]);
     expect(section(r.text, "When")).toContain('"Lately" means the 8 weeks from Oct 19 to Dec 13.');
   });
 

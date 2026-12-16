@@ -379,7 +379,7 @@ function AnalysisPanel({ state, period, onHide, onRetry }: {
   return (
     <section id="wl-analysis" className="wl-analysis" aria-label="Analysis" aria-busy={busy}>
       <div className="wl-analysis-head">
-        <div className="wl-analysis-status">
+        <div className={`wl-analysis-status${busy ? " is-title" : ""}`}>
           {state.phase === "done" && <span className="wl-analysis-icon"><Sparkle /></span>}
           <span role="status">{status}</span>
         </div>
@@ -426,7 +426,7 @@ function demoAnalysis(period: Period, sessions: number, onProgress: (e: Progress
   const events: ProgressEvent[] = [
     { step: "sessions", status: "done", detail: `${sessions} this week, 112 in 8 weeks` },
     { step: "calendar", status: "done", detail: "46 events, 31 free hours" },
-    { step: "patterns", status: "done", detail: "Rhythm, timing, calendar, output" },
+    { step: "patterns", status: "done", detail: "" },
     ...[1, 2, 3, 4, 5, 6, 7].map((parts): ProgressEvent => ({ step: "writing", status: "progress", parts })),
   ];
   events.forEach((e, i) => setTimeout(() => onProgress(e), 300 + i * 350));
