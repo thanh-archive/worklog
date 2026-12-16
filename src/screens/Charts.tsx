@@ -331,7 +331,7 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
   const blocks: { label: string; text: string; tip?: boolean }[] = [];
   if (state.phase === "done") {
     const r = state.result;
-    if (r.verdict && r.versus_last) blocks.push({ label: `Compared to ${LAST[period.kind]} · ${VERDICT[r.verdict]}`, text: r.versus_last });
+    if (r.versus_last) blocks.push({ label: `Compared to ${LAST[period.kind]}${r.verdict ? ` · ${VERDICT[r.verdict]}` : ""}`, text: r.versus_last });
     if (r.where_time_went) blocks.push({ label: "Where your time went", text: r.where_time_went });
     if (r.best_conditions) blocks.push({ label: "When you do your best work", text: r.best_conditions });
     if (r.leak) blocks.push({ label: "What’s costing you", text: r.leak });
