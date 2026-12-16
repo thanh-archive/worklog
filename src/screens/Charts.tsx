@@ -325,7 +325,7 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
   let status: string;
   if (state.phase === "busy") status = `Reading ${sessions} ${sessions === 1 ? "session" : "sessions"} from ${period.label}...`;
   else if (state.phase === "done") status = `Analysis of ${state.result.label}`;
-  else status = /analyses in the last day/.test(state.message) ? state.message : "Couldn’t write the analysis.";
+  else status = /^Couldn.t write the analysis/.test(state.message) || /analyses in the last day/.test(state.message) ? state.message : `Couldn’t write the analysis. ${state.message}`;
 
   // The done state's blocks, top to bottom; null ones are left out.
   const blocks: { label: string; text: string; tip?: boolean }[] = [];

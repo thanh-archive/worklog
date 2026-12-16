@@ -7,7 +7,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.12.0";
 import { getEvents } from "../_shared/calendar.ts";
 import { adminClient, CORS, env, json, signedInUser } from "../_shared/http.ts";
 import type { InputSession, Outcome } from "../_shared/analysis-input.ts";
-import { ANALYSIS_SCHEMA, type AnalysisResult, type Deps, HttpError, MODEL, analyzePeriod } from "./handler.ts";
+import { ANALYSIS_SCHEMA, type AnalysisResult, type Deps, HttpError, MODEL, StepError, analyzePeriod } from "./handler.ts";
 
 function realDeps(): Deps {
   const admin = adminClient();
@@ -110,6 +110,7 @@ Deno.serve(async (req) => {
     if (e instanceof HttpError) return json({ error: e.message }, e.status);
     if (e instanceof Anthropic.RateLimitError) return json({ error: "Claude is busy. Try again in a minute." }, 503);
     console.error(e instanceof Error ? e.message : e);
-    return json({ error: "Couldn't write the analysis." }, 500);
+    // The step and the cause (no secrets or links are ever in these).
+    return json({ error: `Couldn't write the analysis (${e instanceof StepError ? e.message : e instanceof Error ? e.message.slice(0, 300) : "unknown error"}).` }, 500);
   }
 });
