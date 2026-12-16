@@ -15,7 +15,7 @@ export function Privacy() {
 
       <main className="wl-privacy">
         <h1 className="wl-h1">Privacy</h1>
-        <div className="wl-label wl-privacy-date">Last updated November 22, 2026</div>
+        <div className="wl-label wl-privacy-date">Last updated December 16, 2026</div>
 
         <section>
           <h2 className="wl-h2">What Worklog stores</h2>
@@ -33,6 +33,17 @@ export function Privacy() {
             sessions (their times, goals, outcomes and what you produced) so your calendar app can
             show them. Anyone who has that link can see those sessions. Stop showing in Settings
             replaces the link, and the old one stops working right away.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="wl-h2">Your calendar in analysis</h2>
+          <p>
+            If you connect a calendar in Settings, Worklog keeps its secret iCal link (up to three)
+            and reads the times of your events to find when you work best. The link is never shown
+            again, not even to you, and only the server can read it. When you click Analyze, the
+            titles of events next to your sessions are sent to Claude (Anthropic) to write the
+            analysis. Remove in Settings deletes the link.
           </p>
         </section>
 

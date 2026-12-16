@@ -115,6 +115,17 @@ The user is learning. Explain each command in one plain line before running it.
   bars, "at this point last month" comparisons) is in `src/lib/periods.ts`
   (pure, tested). ‹ stops at the period holding `users.created_at`
   (`account.createdAt`). The Analyze button isn't built yet.
+- Calendars for analysis (Settings → "Use my calendar in analysis"): up to 3
+  secret iCal links in `calendar_sources`. The app sees only id and
+  created_at (never url) and can delete its own rows; only the service role
+  reads url. Links are saved only by Edge Function `save-calendar` (actions
+  save / status), after `_shared/calendar.ts` checks them: https (webcal →
+  https), hosts calendar.google.com, outlook.office365.com,
+  outlook.live.com, *.icloud.com, redirects re-checked hop by hop, 10 s and
+  5 MB per link, must parse as VCALENDAR. `getEvents(userId, from, to)`
+  there returns timed events with repeats expanded (ical.js), plus the ids
+  of links that failed. ical.js: `npm:` import via the function's deno.json,
+  devDependency for Vitest.
 - Time fields: `toLocalInput` / `fromLocalInput` in stats.ts use the
   user's time zone, never the browser's.
 
