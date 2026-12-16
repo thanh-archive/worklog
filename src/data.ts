@@ -298,6 +298,27 @@ export async function removeCalendar(id: string) {
   check(await supabase.from("calendar_sources").delete().eq("id", id));
 }
 
+// ---------------------------------------------------------------- period analysis
+
+// Charts → Analyze (Edge Function analyze-period). Written by Claude from
+// numbers the server works out; null fields are left out of the panel.
+export type PeriodAnalysis = {
+  headline: string;
+  verdict: "better" | "worse" | "steady" | "mixed" | null;
+  versus_last: string | null;
+  where_time_went: string | null;
+  best_conditions: string | null;
+  leak: string | null;
+  try: string;
+  label: string; // "Dec 7 - 13, 2026"
+  sessions: number; // the footer: "from 112 sessions over 8 weeks"
+  span: string;
+};
+
+export async function analyzePeriod(periodType: "W" | "M" | "6M" | "Y", periodStart: number): Promise<PeriodAnalysis> {
+  return callFunction<PeriodAnalysis>("analyze-period", { period_type: periodType, period_start: new Date(periodStart).toISOString() });
+}
+
 // ---------------------------------------------------------------- question sync
 
 // The Edge Functions answer errors as JSON { error }. Turn that into an Error

@@ -114,7 +114,18 @@ The user is learning. Explain each command in one plain line before running it.
   address (`?view=projects&period=M&back=1`). All period math (boundaries,
   bars, "at this point last month" comparisons) is in `src/lib/periods.ts`
   (pure, tested). ‹ stops at the period holding `users.created_at`
-  (`account.createdAt`). The Analyze button isn't built yet.
+  (`account.createdAt`).
+- Analyze (Charts, design/charts/Charts-Time-Analysis.html): one analysis
+  per period, kept across tabs; a new period or Hide shows the button
+  again. Edge Function `analyze-period` (user JWT; secret
+  ANTHROPIC_API_KEY; model claude-sonnet-5-5). Every number comes from
+  `_shared/analysis-input.ts` (pure, tested; its period math must match
+  periods.ts, a test checks). The prompt is `analyze-period/prompt.ts`,
+  word for word. `period_analyses` caches one result per period, keyed by
+  a hash of everything Claude is shown; `claim_analysis_call` allows 20
+  Claude calls per person per 24 hours. Both tables: service role only.
+  Logic in `analyze-period/handler.ts` (tested with fakes); index.ts wires
+  the database, calendars and Claude.
 - Calendars for analysis (Settings → "Use my calendar in analysis"): up to 5
   secret iCal links in `calendar_sources`. The app sees only id and
   created_at (never url) and can delete its own rows; only the service role

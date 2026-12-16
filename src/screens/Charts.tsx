@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
+import { analyzePeriod, type PeriodAnalysis } from "../data";
 import {
   EXPLORE_KEY, PERIOD_KINDS, averageOf, barSeconds, comparisonWindow, getPeriod, maxOffset, percentChange, totalsBetween,
   type Period, type PeriodKind, type Totals,
@@ -11,7 +13,7 @@ import "./charts.css";
 // /charts?view=projects&period=M&back=2: the tab, the period kind and how
 // many periods back. Switching tabs keeps the period.
 export function Charts() {
-  const { sessions, projects, account } = useStore();
+  const { sessions, projects, account, mode } = useStore();
   const now = useNow(60_000);
   const [params, setParams] = useSearchParams();
 
@@ -25,6 +27,21 @@ export function Charts() {
   const current = totalsBetween(sessions, period.start, period.end);
   const compared = comparisonWindow(period, now, createdAt);
   const previous = compared ? totalsBetween(sessions, compared.start, compared.end) : null;
+
+  // One analysis per period, the same on both tabs. Changing the period
+  // shows the button again (the saved state no longer matches its key).
+  const periodKey = `${kind}:${period.start}`;
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const shown = analysis?.key === periodKey ? analysis : null;
+  const analyze = () => {
+    const key = periodKey;
+    setAnalysis({ key, phase: "busy" });
+    const request = mode === "real" ? analyzePeriod(kind, period.start) : demoAnalysis(period, current.sessions);
+    request.then(
+      (result) => setAnalysis((a) => (a?.key === key ? { key, phase: "done", result } : a)),
+      (e: Error) => setAnalysis((a) => (a?.key === key ? { key, phase: "error", message: e.message } : a)),
+    );
+  };
 
   // Change one setting in the address, keeping the others.
   const href = (changes: Record<string, string | null>) => {
@@ -87,6 +104,14 @@ export function Charts() {
               previous={previous}
               nameOf={(key) => (key === EXPLORE_KEY ? "Explore" : projects.find((p) => p.id === key)?.name ?? "Project")}
             />
+          )}
+
+          {shown ? (
+            <AnalysisPanel state={shown} period={period} sessions={current.sessions} onHide={() => setAnalysis(null)} onRetry={analyze} />
+          ) : (
+            <button type="button" className="wl-charts-analyze" onClick={analyze} aria-controls="wl-analysis" aria-expanded="false">
+              <Sparkle />{ANALYZE[kind]}
+            </button>
           )}
         </div>
       </main>
@@ -266,4 +291,113 @@ function ProjectsView({ period, current, previous, nameOf }: {
       </div>
     </section>
   );
+}
+
+// ---------------------------------------------------------------- analysis
+// design/charts/Charts-Time.html (click flow), Charts-Time-Analysis.html (open)
+
+type Analysis =
+  | { key: string; phase: "busy" }
+  | { key: string; phase: "done"; result: PeriodAnalysis }
+  | { key: string; phase: "error"; message: string };
+
+const ANALYZE: Record<PeriodKind, string> = { W: "Analyze this week", M: "Analyze this month", "6M": "Analyze these 6 months", Y: "Analyze this year" };
+const VERDICT = { better: "Better", worse: "Worse", steady: "Steady", mixed: "Mixed" } as const;
+const STAGGER = (i: number) => (i === 0 ? 0 : 140 + (i - 1) * 110); // ms, like the design
+
+function Sparkle() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z" fill="currentColor" />
+      <path d="M15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
+  state: Analysis;
+  period: Period;
+  sessions: number; // this period's, for "Reading 17 sessions…"
+  onHide: () => void;
+  onRetry: () => void;
+}) {
+  const busy = state.phase === "busy";
+  let status: string;
+  if (state.phase === "busy") status = `Reading ${sessions} ${sessions === 1 ? "session" : "sessions"} from ${period.label}...`;
+  else if (state.phase === "done") status = `Analysis of ${state.result.label}`;
+  else status = /analyses in the last day/.test(state.message) ? state.message : "Couldn’t write the analysis.";
+
+  // The done state's blocks, top to bottom; null ones are left out.
+  const blocks: { label: string; text: string; tip?: boolean }[] = [];
+  if (state.phase === "done") {
+    const r = state.result;
+    if (r.verdict && r.versus_last) blocks.push({ label: `Compared to ${LAST[period.kind]} · ${VERDICT[r.verdict]}`, text: r.versus_last });
+    if (r.where_time_went) blocks.push({ label: "Where your time went", text: r.where_time_went });
+    if (r.best_conditions) blocks.push({ label: "When you do your best work", text: r.best_conditions });
+    if (r.leak) blocks.push({ label: "What’s costing you", text: r.leak });
+    blocks.push({ label: "One thing to try", text: r.try, tip: true });
+  }
+
+  return (
+    <section id="wl-analysis" className="wl-analysis" aria-label="Analysis" aria-busy={busy}>
+      <div className="wl-analysis-head">
+        <div className="wl-analysis-status">
+          {busy && (
+            <svg className="wl-analysis-spin" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="7.5" fill="none" strokeWidth="2" className="wl-analysis-spin-track" />
+              <path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" strokeWidth="2" strokeLinecap="round" className="wl-analysis-spin-arc" />
+            </svg>
+          )}
+          {state.phase === "done" && <span className="wl-analysis-icon"><Sparkle /></span>}
+          <span role="status">{status}</span>
+        </div>
+        {state.phase === "done" && (
+          <button type="button" className="wl-analysis-hide" onClick={onHide} aria-controls="wl-analysis" aria-expanded="true">Hide</button>
+        )}
+        {state.phase === "error" && <button type="button" className="wl-analysis-retry" onClick={onRetry}>Try again</button>}
+      </div>
+
+      {busy && (
+        <div className="wl-analysis-skeleton" aria-hidden="true">
+          <div style={{ width: "62%" }} className="is-title" />
+          <div style={{ width: "94%" }} className="is-gap" />
+          <div style={{ width: "88%" }} />
+          <div style={{ width: "91%" }} className="is-gap" />
+          <div style={{ width: "70%" }} />
+        </div>
+      )}
+
+      {state.phase === "done" && (
+        <div className="wl-analysis-body">
+          <p className="wl-analysis-up wl-analysis-headline">{state.result.headline}</p>
+          {blocks.map((b, i) => (
+            <div key={b.label} className={`wl-analysis-up wl-analysis-row${b.tip ? " is-try" : ""}`} style={{ animationDelay: `${STAGGER(i + 1)}ms` }}>
+              <div className="wl-analysis-label">{b.label}</div>
+              <div className="wl-analysis-text">{b.text}</div>
+            </div>
+          ))}
+          <div className="wl-analysis-up wl-analysis-foot" style={{ animationDelay: `${STAGGER(blocks.length + 1)}ms` }}>
+            Written by Claude from {state.result.sessions} {state.result.sessions === 1 ? "session" : "sessions"} over {state.result.span}.
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Demo mode (dev only): no account to analyze, so a fixed sample after a
+// moment, to show the flow.
+function demoAnalysis(period: Period, sessions: number): Promise<PeriodAnalysis> {
+  return new Promise((resolve) => setTimeout(() => resolve({
+    headline: "Your morning sessions hit their goal far more often than the rest.",
+    verdict: "mixed",
+    versus_last: "Hours went up 12% so far, but your hit rate fell from 71% to 58%. Likely because more sessions started after 5 PM.",
+    where_time_went: "Most of your time went to Thesis, mainly drafting chapters. Explore took a small, steady share.",
+    best_conditions: "Over 8 weeks, sessions that start before noon hit 78% of the time. Sessions of 60–90 minutes hit most often.",
+    leak: "Sessions started within 30 minutes of a class hit 40% of the time, against 70% otherwise.",
+    try: "Put your hardest Thesis session in Thursday’s 9:00–11:30 open block, before your first class.",
+    label: period.label,
+    sessions: Math.max(sessions, 112),
+    span: "8 weeks",
+  }), 1600));
 }
