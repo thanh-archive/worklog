@@ -219,9 +219,9 @@ function CalendarSection() {
 
 // ---------------------------------------------------------------- calendars for analysis
 
-const MAX_CALENDARS = 3;
+const MAX_CALENDARS = 5;
 
-// "Use my calendar in analysis": up to 3 secret iCal links. Once saved, a
+// "Use my calendar in analysis": up to 5 secret iCal links. Once saved, a
 // link is never shown again (the server doesn't send it back).
 function AnalysisCalendars({ demo }: { demo: boolean }) {
   const [calendars, setCalendars] = useState<ConnectedCalendar[] | null>(null); // null = loading

@@ -115,7 +115,7 @@ The user is learning. Explain each command in one plain line before running it.
   bars, "at this point last month" comparisons) is in `src/lib/periods.ts`
   (pure, tested). ‹ stops at the period holding `users.created_at`
   (`account.createdAt`). The Analyze button isn't built yet.
-- Calendars for analysis (Settings → "Use my calendar in analysis"): up to 3
+- Calendars for analysis (Settings → "Use my calendar in analysis"): up to 5
   secret iCal links in `calendar_sources`. The app sees only id and
   created_at (never url) and can delete its own rows; only the service role
   reads url. Links are saved only by Edge Function `save-calendar` (actions

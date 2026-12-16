@@ -55,10 +55,11 @@ describe("calendar_sources", () => {
     expect(await as(null, "select id from public.calendar_sources")).toMatch(/permission denied/);
   });
 
-  it("holds at most 3 calendars per person", async () => {
-    await as("service_role", `insert into public.calendar_sources (user_id, url) values ('${ANN}', '${LINK}?2'), ('${ANN}', '${LINK}?3')`);
-    expect(await as("service_role", `insert into public.calendar_sources (user_id, url) values ('${ANN}', '${LINK}?4')`))
-      .toMatch(/up to 3 calendars/);
+  it("holds at most 5 calendars per person", async () => {
+    await as("service_role", `insert into public.calendar_sources (user_id, url) values
+      ('${ANN}', '${LINK}?2'), ('${ANN}', '${LINK}?3'), ('${ANN}', '${LINK}?4'), ('${ANN}', '${LINK}?5')`);
+    expect(await as("service_role", `insert into public.calendar_sources (user_id, url) values ('${ANN}', '${LINK}?6')`))
+      .toMatch(/up to 5 calendars/);
     // Bo has his own limit.
     expect(await as("service_role", `insert into public.calendar_sources (user_id, url) values ('${BO}', '${LINK}?b2') returning id`)).toHaveLength(1);
   });
