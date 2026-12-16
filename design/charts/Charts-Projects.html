@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Charts - by project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#fff;-webkit-font-smoothing:antialiased}
+button:focus-visible,a:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+.wl-ar{transition:background .15s ease}.wl-ar:hover:not(:disabled){background:#f2f2f4!important}
+.wl-ar:disabled{opacity:.3;cursor:default!important}
+.wl-an{transition:background .15s ease}.wl-an:hover{background:#000!important}
+.wl-bar{transition:height .35s cubic-bezier(.2,.8,.2,1)}
+.wl-sl{transition:stroke-dasharray .4s ease,stroke-dashoffset .4s ease}
+@keyframes wl-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes wl-open{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.wl-open{animation:wl-open .38s cubic-bezier(.2,.8,.2,1) both;transform-origin:top left}
+@keyframes wl-sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.wl-sk{background:linear-gradient(90deg,#ececf0 0%,#f7f7f9 50%,#ececf0 100%);background-size:200% 100%;animation:wl-sh 1.2s linear infinite}
+@keyframes wl-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wl-up{opacity:0;animation:wl-up .42s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes wl-spin{to{transform:rotate(360deg)}}
+.wl-spin{animation:wl-spin .9s linear infinite}
+.wl-in{animation:wl-in .3s ease both}
+@media (prefers-reduced-motion:reduce){.wl-bar,.wl-sl{transition:none}.wl-in,.wl-open,.wl-sk,.wl-spin{animation:none}.wl-up{animation:none;opacity:1}}
+</style>
+</helmet>
+<div style="width:1280px;min-height:1080px;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 40px;border-bottom:1px solid rgba(0,0,0,.06)">
+    <div style="font-weight:600;font-size:15px;letter-spacing:-.01em;width:220px">Worklog</div>
+    <nav aria-label="Main" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:9px"><a href="Home-v2.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Home</a><a href="Track-Goal.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Track</a><a href="Log.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Log</a><a href="Charts-Time.dc.html" aria-current="page" style="padding:6px 16px;border-radius:7px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08);font-size:13px;font-weight:500;color:#1d1d1f;text-decoration:none">Charts</a></nav>
+    <div style="width:220px;display:flex;justify-content:flex-end"><a href="Settings.dc.html" aria-label="Settings" style="width:30px;height:30px;border-radius:999px;background:#f2f2f4;color:#1d1d1f;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;text-decoration:none">T</a></div>
+  </div>
+  <div style="flex:1;display:flex;justify-content:center;padding:32px 0 56px">
+    <div style="width:880px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,.08)">
+        <nav aria-label="Charts" style="display:flex;gap:24px">
+          <a href="Charts-Time.dc.html"  style="padding:10px 0;margin-bottom:-1px;font-size:15px;text-decoration:none;color:#6e6e73;font-weight:400;border-bottom:2px solid transparent">Time</a>
+          <a href="Charts-Projects.dc.html" aria-current="page" style="padding:10px 0;margin-bottom:-1px;font-size:15px;text-decoration:none;color:#1d1d1f;font-weight:600;border-bottom:2px solid #1d1d1f">Projects</a>
+        </nav>
+        <div role="group" aria-label="Period" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:8px">
+          <sc-for list="{{ periods }}" as="q" hint-placeholder-count="4">
+            <button type="button" onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="min-width:40px;padding:5px 10px;border:0;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;background:{{ q.bg }};color:{{ q.fg }};font-weight:{{ q.fw }};box-shadow:{{ q.sh }}">{{ q.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em">{{ label }}</h1>
+        <div style="display:flex;gap:2px;margin-left:6px">
+          <button type="button" class="wl-ar" onClick="{{ older }}" disabled="{{ atOld }}" aria-label="Earlier" style="width:32px;height:32px;border:0;border-radius:999px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#45454a"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <button type="button" class="wl-ar" onClick="{{ newer }}" disabled="{{ atNew }}" aria-label="Later" style="width:32px;height:32px;border:0;border-radius:999px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#45454a"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        </div>
+      </div>
+
+      <div style="padding:28px 32px;border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:grid;grid-template-columns:260px 1fr;gap:44px;align-items:center">
+        <div style="position:relative;width:260px;height:260px">
+          <svg width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="{{ pieAria }}">
+            <circle cx="130" cy="130" r="100" fill="none" stroke="#f2f2f4" stroke-width="34"></circle>
+            <sc-for list="{{ slices }}" as="s" hint-placeholder-count="5">
+              <circle class="wl-sl" cx="130" cy="130" r="100" fill="none" stroke="{{ s.color }}" stroke-width="34" stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.off }}" transform="rotate(-90 130 130)"></circle>
+            </sc-for>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="font-size:40px;font-weight:300;letter-spacing:-.03em;line-height:1">{{ total }}</div>
+            <div style="font-size:13px;color:#6e6e73;margin-top:6px">{{ totalSub }}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <div style="display:grid;grid-template-columns:1fr 70px 52px 76px;gap:12px;padding:0 0 10px;font-size:12px;color:#6e6e73;border-bottom:1px solid rgba(0,0,0,.06)"><span>Project</span><span style="text-align:right">Hours</span><span style="text-align:right">Share</span><span style="text-align:right">Change</span></div>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+            <div style="display:grid;grid-template-columns:1fr 70px 52px 76px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:15px">
+              <span style="display:flex;align-items:center;gap:10px;font-weight:500"><span style="width:10px;height:10px;border-radius:50%;background:{{ r.color }};flex:none"></span>{{ r.name }}</span>
+              <span style="text-align:right;font-size:13px;color:#1d1d1f;font-variant-numeric:tabular-nums">{{ r.h }}</span>
+              <span style="text-align:right;font-size:13px;color:#6e6e73;font-variant-numeric:tabular-nums">{{ r.pct }}</span>
+              <span style="text-align:right;font-size:13px;font-weight:500;color:{{ r.dcol }};font-variant-numeric:tabular-nums">{{ r.d }}</span>
+            </div>
+          </sc-for>
+          <div style="font-size:12px;color:#6e6e73;margin-top:12px">{{ cmpNote }}</div>
+        </div>
+      </div>
+
+      <sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+        <button type="button" class="wl-an" onClick="{{ analyze }}" aria-controls="wl-ins" aria-expanded="false" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z" fill="currentColor"></path><path d="M15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor"></path></svg>{{ anLabel }}</button>
+      </sc-if>
+      <sc-if value="{{ shown }}" hint-placeholder-val="{{ false }}">
+        <section id="wl-ins" aria-label="{{ anTitle }}" aria-busy="{{ busyStr }}" class="wl-open" style="padding:24px 28px 22px;border-radius:16px;background:#fbfbfd;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between;min-height:24px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#45454a">
+              <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><svg class="wl-spin" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#d2d2d7" stroke-width="2"></circle><path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"></path></svg></sc-if>
+              <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true" style="color:oklch(0.5 0.13 150)"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z" fill="currentColor"></path><path d="M15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor"></path></svg></sc-if>
+              <span role="status">{{ panelLabel }}</span>
+            </div>
+            <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ hide }}" aria-controls="wl-ins" aria-expanded="true" style="padding:4px 0;border:0;background:transparent;font:inherit;font-size:13px;color:#0066cc;cursor:pointer">Hide</button></sc-if>
+          </div>
+          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}">
+            <div aria-hidden="true" style="display:flex;flex-direction:column;gap:12px;padding:2px 0 6px">
+              <div class="wl-sk" style="height:18px;width:62%;border-radius:6px"></div>
+              <div class="wl-sk" style="height:12px;width:94%;border-radius:6px;margin-top:8px"></div>
+              <div class="wl-sk" style="height:12px;width:88%;border-radius:6px"></div>
+              <div class="wl-sk" style="height:12px;width:91%;border-radius:6px;margin-top:8px"></div>
+              <div class="wl-sk" style="height:12px;width:70%;border-radius:6px"></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:18px">
+              <p class="wl-up" style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.015em;line-height:1.3;animation-delay:0ms">{{ headline }}</p>
+              <sc-for list="{{ insights }}" as="n" hint-placeholder-count="3">
+                <div class="wl-up" style="display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:baseline;animation-delay:{{ n.delay }}ms">
+                  <div style="font-size:13px;font-weight:500;color:#6e6e73">{{ n.k }}</div>
+                  <div style="font-size:15px;line-height:1.55">{{ n.v }}</div>
+                </div>
+              </sc-for>
+              <div class="wl-up" style="display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:baseline;padding:14px 16px;margin:0 -16px;border-radius:12px;background:oklch(0.965 0.03 150);animation-delay:{{ tryDelay }}ms">
+                <div style="font-size:13px;font-weight:600;color:oklch(0.38 0.1 150)">One thing to try</div>
+                <div style="font-size:15px;line-height:1.55">{{ tryTxt }}</div>
+              </div>
+              <div class="wl-up" style="font-size:12px;color:#6e6e73;animation-delay:{{ footDelay }}ms">{{ footTxt }} <a href="#" style="color:#0066cc;text-decoration:none">Open in Claude</a> to ask follow-ups.</div>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+  state = { P: 'W', k: 0, phase: 'idle' };
+  renderVals() {
+    const st = this.state; const P = st.P, k = st.k; const D = this.data();
+    const per = this.period(P, k); const c = per.cur, p = per.prev; const pw = this.prevWord(P);
+    const G = 'oklch(0.45 0.12 150)';
+    const R = 100, C = 2 * Math.PI * R; let off = 0;
+    const nz = c.p.filter(v => v > 0.05).length; const gapPx = nz > 1 ? 3 : 0;
+    const order = c.p.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]);
+    const slices = order.map(([v, i]) => { const len = c.h > 0 ? v / c.h * C : 0; const vis = Math.max(0, len - gapPx); const s = { color: D.PCOL[i], dash: vis.toFixed(2) + ' ' + (C - vis).toFixed(2), off: (-off).toFixed(2) }; off += len; return s; });
+    const share = v => c.h > 0 ? Math.round(v / c.h * 100) : 0;
+    const rows = order.map(([v, i]) => {
+      let d = '-', dcol = '#6e6e73';
+      if (p) { const dv = Math.round((v - p.p[i]) * 10) / 10; if (p.p[i] < 0.05 && v >= 0.05) { d = 'new'; dcol = G; } else if (dv > 0) { d = '↑ ' + this.fh(dv); dcol = G; } else if (dv < 0) { d = '↓ ' + this.fh(-dv); } else d = 'same'; }
+      return { name: D.PROJ[i], color: D.PCOL[i], h: this.fh(v), pct: share(v) + '%', d, dcol };
+    });
+    const top = order[0]; const pshare = p && p.h > 0 ? Math.round(p.p[top[1]] / p.h * 100) : null;
+    let jump = null; if (p) c.p.forEach((v, i) => { const dv = v - p.p[i]; if (dv > 0.05 && (!jump || dv > jump[0])) jump = [dv, i]; });
+    const low = order[order.length - 1];
+    const W = per.word;
+    const headline = D.PROJ[top[1]] + ' carried this ' + W + ': ' + share(top[0]) + '% of your hours.';
+    const insights = [
+      { k: 'Where your time went', v: D.PROJ[top[1]] + ' took ' + this.fh(top[0]) + ' of ' + this.fh(c.h) + (pshare != null ? (share(top[0]) === pshare ? ', the same share as the ' + pw + '.' : ', ' + (share(top[0]) > pshare ? 'up' : 'down') + ' from ' + pshare + '% in the ' + pw + '.') : '.') + ' ' + D.PROJ[order[1][1]] + ' came second with ' + share(order[1][0]) + '%.' },
+      { k: 'Biggest change', v: jump ? D.PROJ[jump[1]] + ' grew the most: ' + this.fh(jump[0]) + ' more than the ' + pw + '.' : 'No project grew compared to the ' + pw + '.' },
+      { k: 'Getting less attention', v: low[0] < 0.05 ? 'No time on ' + D.PROJ[low[1]] + ' this ' + W + '.' : D.PROJ[low[1]] + ' got the least time: ' + this.fh(low[0]) + ' (' + share(low[0]) + '%).' }
+    ].map((x, i) => Object.assign(x, { delay: 140 + i * 110 }));
+    const tryTxt = D.PROJ[low[1]] === 'Explore' ? 'Explore got ' + this.fh(low[0]) + '. Pick one question from Explore for a 30-minute session early next ' + (P === 'W' ? 'week' : 'period') + '.' : D.PROJ[low[1]] + ' got only ' + this.fh(low[0]) + '. If it still matters, give it one session early next ' + (P === 'W' ? 'week' : 'period') + '. If not, finish it with the check.';
+    return Object.assign({
+      periods: this.segP(P), label: per.label, slices, rows, total: this.fh(c.h), totalSub: 'across ' + c.s + ' sessions',
+      pieAria: 'Hours by project: ' + rows.map(r => r.name + ' ' + r.h).join(', '),
+      cmpNote: p ? (per.partial ? 'Change compared with the same point in the ' + pw + '.' : 'Change compared with the ' + pw + '.') : 'No earlier data to compare.',
+      anLabel: this.anLabel(per), anTitle: this.anTitle(per), insights, headline, tryTxt, tryDelay: 140 + 3 * 110, footDelay: 140 + 4 * 110, footTxt: 'Written by Claude from ' + c.s + ' sessions.'
+    }, this.nav(P, k), this.phaseVals(per, c.s));
+  }
+  segP(P) {
+    return ['W', 'M', '6M', 'Y'].map(x => { const on = P === x; return { label: x, on: on ? 'true' : 'false', bg: on ? '#fff' : 'transparent', fg: on ? '#1d1d1f' : '#5c5c61', fw: on ? 500 : 400, sh: on ? '0 1px 2px rgba(0,0,0,.08)' : 'none', pick: () => this.setState({ P: x, k: 0, phase: 'idle' }) }; });
+  }
+  nav(P, k) {
+    return { atOld: k >= this.maxK(P), atNew: k <= 0, older: () => this.setState(s => ({ k: Math.min(this.maxK(s.P), s.k + 1), phase: 'idle' })), newer: () => this.setState(s => ({ k: Math.max(0, s.k - 1), phase: 'idle' })) };
+  }
+  prevWord(P) { return { W: 'previous week', M: 'previous month', '6M': 'previous 6 months', Y: 'previous year' }[P]; }
+  anLabel(per) { return per.word === '6 months' ? 'Analyze these 6 months' : 'Analyze this ' + per.word; }
+  phaseVals(per, nSess) {
+    const ph = this.state.phase;
+    return {
+      idle: ph === 'idle', shown: ph !== 'idle', busy: ph === 'busy', done: ph === 'done', busyStr: ph === 'busy' ? 'true' : 'false',
+      panelLabel: ph === 'busy' ? 'Reading ' + nSess + ' sessions from ' + per.label + '...' : 'Analysis of ' + per.label,
+      analyze: () => { this.setState({ phase: 'busy' }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ phase: 'done' }), 1600); },
+      hide: () => { clearTimeout(this._t); this.setState({ phase: 'idle' }); }
+    };
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+  anTitle(per) { return { week: 'Your week', month: 'Your month', '6 months': 'Your 6 months', year: 'Your year' }[per.word] + ', analyzed'; }
+
+  data() {
+    if (this._d) return this._d;
+    const PROJ = ['Thesis - Chapter 3', 'Japanese N3 prep', 'Portfolio redesign', 'Rust async runtime', 'Explore'];
+    const PCOL = ['oklch(0.45 0.12 150)', 'oklch(0.62 0.14 150)', 'oklch(0.8 0.11 150)', 'oklch(0.68 0.09 205)', 'oklch(0.86 0.05 205)'];
+    let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const start = new Date(2025, 0, 1), end = new Date(2026, 11, 13);
+    const total = Math.round((end - start) / 864e5);
+    const days = [];
+    for (let i = 0; i <= total; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const prog = i / total; const dow = (d.getDay() + 6) % 7;
+      const zero = rnd() < (0.38 - 0.18 * prog);
+      const h = zero ? 0 : Math.round((0.9 + 2.4 * prog) * (dow >= 5 ? 0.55 : 1) * (0.5 + rnd()) * 10) / 10;
+      const s = h > 0 ? Math.max(1, Math.round(h / (0.8 + 0.6 * rnd()))) : 0;
+      const pw = [0.7 + 1.6 * prog, 1.0, 1.3 - 0.7 * prog, 0.55, 0.4].map(v => v * (0.5 + rnd()));
+      const ps = pw.reduce((a, b) => a + b, 0);
+      const tw = [1.3, 1.0, 0.7, 0.2].map(v => v * (0.5 + rnd()));
+      const ts = tw.reduce((a, b) => a + b, 0);
+      days.push({ d, h, s, p: pw.map(v => v / ps * h), t: tw.map(v => v / ts * h) });
+    }
+    this._d = { days, start, end, PROJ, PCOL };
+    return this._d;
+  }
+  key(d) { return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
+  span(a, b) {
+    const D = this.data(); const out = [];
+    for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+      const i = Math.round((d - D.start) / 864e5);
+      out.push(i >= 0 && i < D.days.length ? D.days[i] : (d > D.end ? null : { d: new Date(d), h: 0, s: 0, p: [0,0,0,0,0], t: [0,0,0,0] }));
+    }
+    return out;
+  }
+  sum(list) {
+    const r = { h: 0, s: 0, p: [0,0,0,0,0], t: [0,0,0,0], n: 0 };
+    list.forEach(x => { if (!x) return; r.n++; r.h += x.h; r.s += x.s; x.p.forEach((v, k) => r.p[k] += v); x.t.forEach((v, k) => r.t[k] += v); });
+    return r;
+  }
+  fh(h) { return h >= 100 ? Math.round(h) + 'h' : (Math.round(h * 10) / 10).toFixed(1) + 'h'; }
+  period(P, k) {
+    const D = this.data(); const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const ML = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    let a, b, pa, pb, label, bars = [], word, unit;
+    if (P === 'W') {
+      b = new Date(D.end); b.setDate(b.getDate() - 7 * k); a = new Date(b); a.setDate(a.getDate() - 6);
+      pb = new Date(a); pb.setDate(pb.getDate() - 1); pa = new Date(pb); pa.setDate(pa.getDate() - 6);
+      label = a.getMonth() === b.getMonth() ? M[a.getMonth()] + ' ' + a.getDate() + ' - ' + b.getDate() + ', ' + b.getFullYear() : M[a.getMonth()] + ' ' + a.getDate() + ' - ' + M[b.getMonth()] + ' ' + b.getDate() + ', ' + b.getFullYear();
+      bars = this.span(a, b).map((x, i) => ({ lab: DN[i], full: DN[i], x }));
+      word = 'week'; unit = 'day';
+    } else if (P === 'M') {
+      const m = new Date(D.end.getFullYear(), D.end.getMonth() - k, 1);
+      a = m; b = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+      pa = new Date(m.getFullYear(), m.getMonth() - 1, 1); pb = new Date(m.getFullYear(), m.getMonth(), 0);
+      label = ML[m.getMonth()] + ' ' + m.getFullYear();
+      bars = this.span(a, b).map((x, i) => ({ lab: (i === 0 || (i + 1) % 5 === 0) ? String(i + 1) : '', full: M[m.getMonth()] + ' ' + (i + 1), x }));
+      word = 'month'; unit = 'day';
+    } else if (P === '6M') {
+      const mEnd = new Date(D.end.getFullYear(), D.end.getMonth() - 6 * k + 1, 0);
+      a = new Date(mEnd.getFullYear(), mEnd.getMonth() - 5, 1); b = mEnd;
+      pa = new Date(a.getFullYear(), a.getMonth() - 6, 1); pb = new Date(a.getFullYear(), a.getMonth(), 0);
+      label = M[a.getMonth()] + ' - ' + M[b.getMonth()] + ' ' + b.getFullYear();
+      let w = new Date(a); w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); let lastM = -1;
+      while (w <= b) {
+        const we = new Date(w); we.setDate(we.getDate() + 6);
+        const list = this.span(w < a ? a : w, we > b ? b : we);
+        const has = list.some(Boolean);
+        const lm = (w < a ? a : w).getMonth();
+        bars.push({ lab: lm !== lastM ? M[lm] : '', full: 'Week of ' + M[w.getMonth()] + ' ' + w.getDate(), x: has ? this.sum(list) : null });
+        lastM = lm; w.setDate(w.getDate() + 7);
+      }
+      word = '6 months'; unit = 'week';
+    } else {
+      const y = D.end.getFullYear() - k;
+      a = new Date(y, 0, 1); b = new Date(y, 11, 31); pa = new Date(y - 1, 0, 1); pb = new Date(y - 1, 11, 31);
+      label = String(y);
+      for (let m = 0; m < 12; m++) { const list = this.span(new Date(y, m, 1), new Date(y, m + 1, 0)); bars.push({ lab: M[m].slice(0, 1), full: ML[m], x: list.some(Boolean) ? this.sum(list) : null }); }
+      word = 'year'; unit = 'month';
+    }
+    const cur = this.sum(this.span(a, b));
+    const partial = b > D.end;
+    if (partial) { const el = Math.round((D.end - a) / 864e5); const t = new Date(pa); t.setDate(t.getDate() + el); if (t < pb) pb = t; }
+    const prevList = pa < D.start ? null : this.span(pa, pb);
+    const prev = prevList ? this.sum(prevList) : null;
+    return { label, bars, cur, prev, word, unit, a, b, partial };
+  }
+  maxK(P) { return P === 'W' ? 60 : P === 'M' ? 14 : P === '6M' ? 2 : 1; }
+  chg(c, p) {
+    if (p == null || p === 0) return { txt: 'no earlier data', up: null };
+    const pct = Math.round((c - p) / p * 100);
+    if (pct === 0) return { txt: 'same as before', up: null };
+    return { txt: (pct > 0 ? '↑ ' : '↓ ') + Math.abs(pct) + '%', up: pct > 0, pct };
+  }
+  spark(P, k, f) {
+    const vals = []; for (let j = k + 7; j >= k; j--) { if (j > this.maxK(P) + 1) { vals.push(null); continue; } vals.push(f(this.period(P, j).cur)); }
+    const v = vals.filter(x => x != null); const mx = Math.max(...v, 0.1), mn = Math.min(...v, 0);
+    return vals.map((x, i) => x == null ? null : (i * 120 / 7).toFixed(1) + ',' + (30 - (x - mn) / (mx - mn || 1) * 26).toFixed(1)).filter(Boolean).join(' ');
+  }
+
+}
+</script>
+</body>
+</html>

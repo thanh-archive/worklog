@@ -104,7 +104,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!key) return;
     let current = true;
     (mode === "demo"
-      ? loadDemo().then((d) => ({ ...d, running: null, account: { userId: "demo", timeZone: browserTimeZone() } as Account }))
+      ? loadDemo().then((d) => ({
+          ...d, running: null,
+          // Demo account: made when its first session started.
+          account: { userId: "demo", timeZone: browserTimeZone(), createdAt: Math.min(Date.now(), ...d.sessions.map((s) => s.startedAt)) } as Account,
+        }))
       : loadData())
       .then((loaded) => {
         if (!current) return;

@@ -56,6 +56,7 @@ export type AppData = {
 export type Account = {
   userId: string;
   timeZone: string;
+  createdAt: number; // when the account was made: Charts can't go back past it
 };
 
 export const MAX_ACTIVE_PROJECTS = 10;
@@ -131,13 +132,14 @@ export async function loadData(): Promise<Loaded> {
 
 // The users row. An empty time zone means first sign-in: save the browser's.
 async function loadAccount(): Promise<Account> {
-  const rows = check(await supabase.from("users").select("id, time_zone").limit(1));
+  const rows = check(await supabase.from("users").select("id, time_zone, created_at").limit(1));
   const row = rows[0];
   if (!row) throw new Error("Your account row is missing.");
-  if (row.time_zone) return { userId: row.id, timeZone: row.time_zone };
+  const createdAt = ms(row.created_at) ?? Date.now();
+  if (row.time_zone) return { userId: row.id, timeZone: row.time_zone, createdAt };
   const tz = browserTimeZone();
   check(await supabase.from("users").update({ time_zone: tz }).eq("id", row.id).select("id"));
-  return { userId: row.id, timeZone: tz };
+  return { userId: row.id, timeZone: tz, createdAt };
 }
 
 // A session still going (only one at a time, enforced by the database).
