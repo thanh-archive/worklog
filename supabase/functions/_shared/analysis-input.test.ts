@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { comparisonWindow, getPeriod } from "../../../src/lib/periods";
 import { setTimeZone } from "../../../src/lib/stats";
-import { type CalendarEvent, Zone, buildAnalysisText, resolvePeriod } from "./analysis-input";
+import { type CalendarEvent, Zone, buildAnalysisText, resolvePeriod, sessionCounts } from "./analysis-input";
 import { classes, history } from "./analysis-fixture";
 
 const z = new Zone("America/New_York");
@@ -64,6 +64,7 @@ describe("the period", () => {
 // The fixture: 8 identical weeks (analysis-fixture.ts), analysed as last
 // week (Dec 7–13) on Wed Dec 16. Account made Oct 1.
 const CREATED = at(10, 1, 0);
+const lastWeekFrom = (createdAt: number) => resolvePeriod("W", WEEK, z, NOW, createdAt)!;
 type Args = Partial<Parameters<typeof buildAnalysisText>[0]>;
 const text = (args: Args = {}) => buildAnalysisText({
   period: resolvePeriod("W", WEEK, z, NOW, CREATED)!, zone: z, now: NOW, createdAt: CREATED,
@@ -76,6 +77,10 @@ describe("the analysis text", () => {
     const r = text();
     expect(section(r.text, "Amount")).toBe("Amount\nThis week: 12.5 hours over 10 sessions.\nLast week: 12.5 hours over 10 sessions.");
     expect([r.sessions, r.latelySessions, r.calendar]).toEqual([10, 80, true]);
+    expect([r.calendarEvents, r.freeHours]).toEqual([2, 96]); // 2 classes; 95.5 free hours
+    expect(r.angles).toEqual(["rhythm", "daily limit", "switching", "timing", "goals", "calendar", "output"]);
+    expect(sessionCounts(lastWeekFrom(CREATED), z, CREATED, history())).toEqual({ period: 10, lately: 80 });
+    expect(text({ sessions: [], events: null }).angles).toEqual(["rhythm"]);
     expect(section(r.text, "When")).toContain('"Lately" means the 8 weeks from Oct 19 to Dec 13.');
   });
 

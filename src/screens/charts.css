@@ -72,7 +72,7 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-.wl-charts-steps { display: flex; gap: 2px; margin-left: 6px; }
+.wl-charts-steps { display: flex; gap: 2px; margin-left: -10px; } /* the first arrow's icon lines up with the content edge */
 .wl-charts-steps button {
   width: 32px;
   height: 32px;
@@ -307,16 +307,18 @@
   color: var(--color-link-inline);
   cursor: pointer;
 }
-.wl-analysis-skeleton { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 6px; }
-.wl-analysis-skeleton > div {
-  height: 12px;
-  border-radius: var(--radius-segment-item);
-  background: linear-gradient(90deg, var(--color-fill-strong) 0%, var(--color-skeleton-shine) 50%, var(--color-fill-strong) 100%);
-  background-size: 200% 100%;
-  animation: wl-analysis-shine 1.2s linear infinite;
-}
-.wl-analysis-skeleton > .is-title { height: 18px; }
-.wl-analysis-skeleton > .is-gap { margin-top: 8px; }
+/* The checklist while it works (design/charts/Analysis-Progress-A.html) */
+.wl-analysis-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wl-analysis-step { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; }
+.wl-analysis-step + .wl-analysis-step { border-top: 1px solid var(--color-border-subtle); }
+.wl-analysis-step-icon { display: flex; align-items: center; justify-content: center; width: 14px; height: 14px; }
+.wl-analysis-step-name { font-size: var(--text-md); color: var(--color-text); transition: color 0.2s ease; }
+.wl-analysis-step.is-running .wl-analysis-step-name { font-weight: 600; }
+.wl-analysis-step.is-waiting .wl-analysis-step-name { color: var(--color-step-waiting); }
+.wl-analysis-step-detail { font-size: var(--text-sm); color: var(--color-text-tertiary); font-variant-numeric: tabular-nums; }
+.wl-analysis-ring { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--color-step-ring); }
+.wl-analysis-check-fill { fill: var(--heat-4); }
+.wl-analysis-check-mark { stroke: var(--color-step-check); }
 .wl-analysis-body { display: flex; flex-direction: column; gap: 18px; }
 .wl-analysis-up { opacity: 0; animation: wl-analysis-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .wl-analysis-headline { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
@@ -330,7 +332,8 @@
 .wl-analysis-foot { font-size: var(--text-xs); color: var(--color-text-tertiary); }
 
 @media (prefers-reduced-motion: reduce) {
-  .wl-analysis, .wl-analysis-spin, .wl-analysis-skeleton > div { animation: none; }
+  .wl-analysis, .wl-analysis-spin { animation: none; }
+  .wl-analysis-step-name { transition: none; }
   .wl-analysis-up { animation: none; opacity: 1; }
 }
 

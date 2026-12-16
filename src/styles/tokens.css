@@ -88,6 +88,9 @@
   --color-analysis-try-bg: oklch(0.965 0.03 150);  /* "One thing to try" box */
   --color-skeleton-shine: #f7f7f9;                  /* moving highlight on --color-fill-strong */
   --color-spinner-track: #d2d2d7;
+  --color-step-waiting: #8e8e93;            /* Analyze checklist: a step not started */
+  --color-step-ring: #c7c7cc;               /* its grey ring */
+  --color-step-check: #fff;                 /* the tick on a done step's green dot */
 
   /* Outcome badges */
   --badge-hit-bg: oklch(0.94 0.05 150);

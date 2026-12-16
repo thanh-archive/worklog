@@ -125,7 +125,14 @@ The user is learning. Explain each command in one plain line before running it.
   JSON or code names (a test checks); "lately" = the 8 weeks to the
   period's end; groups under 5 sessions are dropped. The reply is
   headline, summary, made, 3 patterns, try; the previous period's try is
-  shown to Claude. `period_analyses` caches one result per period, keyed by
+  shown to Claude. The answer streams as lines of JSON: progress events
+  (sessions, calendar, patterns done; writing parts 0–7, counted from
+  Claude's streamed reply with partial-json in `parts.ts`), then
+  {result} or {error}. The app's checklist (`src/lib/analysisProgress.ts`)
+  moves only on those events, never on a timer. When the sessions match
+  the saved analysis's `sessions_hash`, events are held back until the
+  cache is checked, so a saved review shows without the checklist.
+  `period_analyses` caches one result per period, keyed by
   a hash of everything Claude is shown; `claim_analysis_call` allows 20
   Claude calls per person per 24 hours. Both tables: service role only.
   Logic in `analyze-period/handler.ts` (tested with fakes); index.ts wires
