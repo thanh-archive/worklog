@@ -1,0 +1,6 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "ical.js": "npm:ical.js@2.2.1"
+  }
+}

@@ -48,6 +48,17 @@ export function Privacy() {
         </section>
 
         <section>
+          <h2 className="wl-h2">Analyze</h2>
+          <p>
+            When you click Analyze in Charts, Worklog works out your numbers for that period and
+            sends them to Claude (Anthropic) to write the analysis, along with each session’s
+            start time, length, project, goal, outcome and what you produced (each cut to 120
+            characters), and, if you’ve connected a calendar, the titles of events just before
+            your sessions. The analysis is saved so it opens instantly next time.
+          </p>
+        </section>
+
+        <section>
           <h2 className="wl-h2">What it doesn’t do</h2>
           <p>Worklog doesn’t sell or share your data.</p>
         </section>

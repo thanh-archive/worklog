@@ -83,6 +83,11 @@
   --color-chart-5: oklch(0.86 0.05 205);
   --color-chart-other: #c7c7cc;             /* 6th project and after */
   --shadow-card-chart: 0 0 0 1px rgba(0, 0, 0, 0.07);
+  /* Charts → Analyze panel (design/charts/Charts-Time-Analysis.html) */
+  --shadow-analysis: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+  --color-analysis-try-bg: oklch(0.965 0.03 150);  /* "One thing to try" box */
+  --color-skeleton-shine: #f7f7f9;                  /* moving highlight on --color-fill-strong */
+  --color-spinner-track: #d2d2d7;
 
   /* Outcome badges */
   --badge-hit-bg: oklch(0.94 0.05 150);

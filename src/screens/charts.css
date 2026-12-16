@@ -256,6 +256,82 @@
   .wl-charts-ring { width: 200px; height: 200px; }
 }
 
+/* Analyze button and panel (design/charts/Charts-Time-Analysis.html) */
+.wl-charts-analyze {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-button-primary-bg);
+  color: var(--color-button-primary-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.wl-charts-analyze:hover { background: var(--color-button-primary-hover); }
+
+@keyframes wl-analysis-open { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes wl-analysis-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes wl-analysis-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes wl-analysis-spin { to { transform: rotate(360deg); } }
+
+.wl-analysis {
+  padding: 24px 28px 22px;
+  border-radius: var(--radius-card-chart);
+  background: var(--color-surface-side);
+  box-shadow: var(--shadow-analysis);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform-origin: top left;
+  animation: wl-analysis-open 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.wl-analysis-head { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.wl-analysis-status { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 500; color: var(--color-text-secondary); }
+.wl-analysis-icon { display: inline-flex; color: var(--heat-4); }
+.wl-analysis-spin { animation: wl-analysis-spin 0.9s linear infinite; }
+.wl-analysis-spin-track { stroke: var(--color-spinner-track); }
+.wl-analysis-spin-arc { stroke: var(--color-text); }
+.wl-analysis-hide,
+.wl-analysis-retry {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-link-inline);
+  cursor: pointer;
+}
+.wl-analysis-skeleton { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 6px; }
+.wl-analysis-skeleton > div {
+  height: 12px;
+  border-radius: var(--radius-segment-item);
+  background: linear-gradient(90deg, var(--color-fill-strong) 0%, var(--color-skeleton-shine) 50%, var(--color-fill-strong) 100%);
+  background-size: 200% 100%;
+  animation: wl-analysis-shine 1.2s linear infinite;
+}
+.wl-analysis-skeleton > .is-title { height: 18px; }
+.wl-analysis-skeleton > .is-gap { margin-top: 8px; }
+.wl-analysis-body { display: flex; flex-direction: column; gap: 18px; }
+.wl-analysis-up { opacity: 0; animation: wl-analysis-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.wl-analysis-headline { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.015em; line-height: 1.3; }
+.wl-analysis-row { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: baseline; }
+.wl-analysis-label { font-size: var(--text-sm); font-weight: 500; color: var(--color-text-tertiary); }
+.wl-analysis-text { font-size: var(--text-md); line-height: 1.55; }
+.wl-analysis-row.is-try { padding: 14px 16px; margin: 0 -16px; border-radius: var(--radius-menu); background: var(--color-analysis-try-bg); }
+.wl-analysis-row.is-try .wl-analysis-label { font-weight: 600; color: var(--color-green-label); }
+.wl-analysis-foot { font-size: var(--text-xs); color: var(--color-text-tertiary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-analysis, .wl-analysis-spin, .wl-analysis-skeleton > div { animation: none; }
+  .wl-analysis-up { animation: none; opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wl-charts-bar-fill, .wl-charts-ring-slice { transition: none; }
 }
