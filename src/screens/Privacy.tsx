@@ -39,7 +39,7 @@ export function Privacy() {
         <section>
           <h2 className="wl-h2">Your calendar in analysis</h2>
           <p>
-            If you connect a calendar in Settings, Worklog keeps its secret iCal link (up to three)
+            If you connect a calendar in Settings, Worklog keeps its secret iCal link (up to five)
             and reads the times of your events to find when you work best. The link is never shown
             again, not even to you, and only the server can read it. When you click Analyze, the
             titles of events next to your sessions are sent to Claude (Anthropic) to write the
