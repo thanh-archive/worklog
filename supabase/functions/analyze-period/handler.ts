@@ -88,27 +88,36 @@ export const ANALYSIS_SCHEMA = {
 const filled = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const orNull = (v: unknown): string | null => (filled(v) ? v.trim() : null);
 
-// The reply, checked: null if it doesn't have the right shape. With fewer
-// than 3 sessions only headline and try count (verdict must be null).
-export function readAnalysis(reply: string, sessions: number): Analysis | null {
+// The reply, checked. Only headline and try are required: the prompt tells
+// Claude to leave a section out (null) when the data can't support it, and
+// the panel hides those. With fewer than 3 sessions only headline and try
+// are kept. Returns why when the shape is wrong.
+const VERDICTS = ["better", "worse", "steady", "mixed"];
+const OPTIONAL = ["versus_last", "where_time_went", "best_conditions", "leak"] as const;
+
+export function readAnalysis(reply: string, sessions: number): Analysis | { problem: string } {
   let x: Record<string, unknown>;
   try {
     x = JSON.parse(reply);
   } catch {
-    return null;
+    return { problem: reply ? "not JSON" : "empty reply" };
   }
-  if (!x || typeof x !== "object" || !filled(x.headline) || !filled(x.try)) return null;
-  if (sessions < 3) {
-    if (x.verdict !== null) return null;
-    return { headline: x.headline.trim(), verdict: null, versus_last: null, where_time_went: null, best_conditions: null, leak: null, try: x.try.trim() };
+  if (!x || typeof x !== "object") return { problem: "not an object" };
+  if (!filled(x.headline)) return { problem: "no headline" };
+  if (!filled(x.try)) return { problem: "no try" };
+  if (x.verdict !== null && x.verdict !== undefined && !VERDICTS.includes(x.verdict as string)) return { problem: `verdict ${JSON.stringify(x.verdict)}` };
+  for (const k of OPTIONAL) {
+    if (x[k] !== null && x[k] !== undefined && typeof x[k] !== "string") return { problem: `${k} isn't text` };
   }
-  if (!["better", "worse", "steady", "mixed"].includes(x.verdict as string)) return null;
-  if (!filled(x.versus_last) || !filled(x.where_time_went) || !filled(x.best_conditions)) return null;
-  if (x.leak !== null && typeof x.leak !== "string") return null;
+  const few = sessions < 3;
   return {
-    headline: x.headline.trim(), verdict: x.verdict as Verdict,
-    versus_last: x.versus_last.trim(), where_time_went: x.where_time_went.trim(), best_conditions: x.best_conditions.trim(),
-    leak: orNull(x.leak), try: x.try.trim(),
+    headline: x.headline.trim(),
+    verdict: few || !x.verdict ? null : (x.verdict as Verdict),
+    versus_last: few ? null : orNull(x.versus_last),
+    where_time_went: few ? null : orNull(x.where_time_went),
+    best_conditions: few ? null : orNull(x.best_conditions),
+    leak: few ? null : orNull(x.leak),
+    try: x.try.trim(),
   };
 }
 
@@ -155,10 +164,15 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
     throw new HttpError(429, `You've run ${DAILY_LIMIT} analyses in the last day. Try again tomorrow.`);
   }
   let analysis: Analysis | null = null;
+  let problem = "";
   for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
-    analysis = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)), input.this_period.sessions);
+    const read = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)), input.this_period.sessions);
+    if ("problem" in read) {
+      problem = read.problem;
+      console.warn(`analyze-period: reply ${attempt + 1} rejected: ${problem}`);
+    } else analysis = read;
   }
-  if (!analysis) throw new Error("Claude's reply didn't have the right shape twice.");
+  if (!analysis) throw new Error(`Claude's reply didn't have the right shape twice (${problem})`);
 
   const result: AnalysisResult = { ...analysis, label: period.label, sessions: input.baseline.sessions, span: input.baseline.span };
   await step("saving the analysis", () => deps.save(userId, period.type, key, inputHash, result));

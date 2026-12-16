@@ -78,7 +78,7 @@ describe("analyze-period", () => {
     expect(fixed.claude).toHaveBeenCalledTimes(2);
 
     const broken = world(["{}", JSON.stringify({ ...GOOD, verdict: "great" })]);
-    await expect(ask(broken)).rejects.toThrow(/shape/);
+    await expect(ask(broken)).rejects.toThrow('right shape twice (verdict "great")');
     expect(broken.save).not.toHaveBeenCalled();
   });
 
@@ -117,11 +117,20 @@ describe("analyze-period", () => {
 });
 
 describe("readAnalysis", () => {
-  it("checks the shape", () => {
+  it("needs a headline and a try; every other section may be left out", () => {
     expect(readAnalysis(JSON.stringify(GOOD), 5)).toEqual(GOOD);
-    expect(readAnalysis(JSON.stringify({ ...GOOD, leak: "Evenings miss." }), 5)!.leak).toBe("Evenings miss.");
-    expect(readAnalysis(JSON.stringify({ ...GOOD, versus_last: "" }), 5)).toBeNull();
-    expect(readAnalysis(JSON.stringify({ ...GOOD, try: null }), 5)).toBeNull();
-    expect(readAnalysis(JSON.stringify(GOOD), 2)).toBeNull(); // a verdict from 2 sessions
+    expect(readAnalysis(JSON.stringify({ ...GOOD, leak: "Evenings miss." }), 5)).toMatchObject({ leak: "Evenings miss." });
+    // Too few sessions in a group, or nothing to compare with: Claude leaves it out.
+    expect(readAnalysis(JSON.stringify({ ...GOOD, best_conditions: null, verdict: null, versus_last: "" }), 5))
+      .toMatchObject({ best_conditions: null, verdict: null, versus_last: null, where_time_went: GOOD.where_time_went });
+    expect(readAnalysis(JSON.stringify({ ...GOOD, try: null }), 5)).toEqual({ problem: "no try" });
+    expect(readAnalysis(JSON.stringify({ ...GOOD, verdict: "great" }), 5)).toEqual({ problem: 'verdict "great"' });
+    expect(readAnalysis("", 5)).toEqual({ problem: "empty reply" });
+  });
+
+  it("with fewer than 3 sessions, drops everything but headline and try", () => {
+    expect(readAnalysis(JSON.stringify(GOOD), 2)).toEqual({
+      headline: GOOD.headline, verdict: null, versus_last: null, where_time_went: null, best_conditions: null, leak: null, try: GOOD.try,
+    });
   });
 });
