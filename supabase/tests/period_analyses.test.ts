@@ -70,3 +70,21 @@ describe("what analyze-period reads", () => {
     expect(await as("service_role", "delete from public.sessions")).toMatch(/permission denied/);
   });
 });
+
+describe("work_type", () => {
+  const PROJECT = "00000000-0000-0000-0000-0000000000d1";
+  const SESSION = "00000000-0000-0000-0000-0000000000e1";
+  beforeEach(async () => {
+    await db.exec(`
+      insert into public.projects (id, user_id, name) values ('${PROJECT}', '${ANN}', 'Thesis');
+      insert into public.sessions (id, user_id, project_id, goal, started_at, ended_at)
+        values ('${SESSION}', '${ANN}', '${PROJECT}', 'Draft', now() - interval '2 hours', now() - interval '1 hour');
+    `);
+  });
+
+  it("the server can set it, to one of six kinds, and change nothing else", async () => {
+    expect(await as("service_role", `update public.sessions set work_type = 'writing' where id = '${SESSION}' returning work_type`)).toEqual([{ work_type: "writing" }]);
+    expect(await as("service_role", `update public.sessions set work_type = 'cooking' where id = '${SESSION}'`)).toMatch(/check constraint/);
+    expect(await as("service_role", `update public.sessions set goal = 'x' where id = '${SESSION}'`)).toMatch(/permission denied/);
+  });
+});

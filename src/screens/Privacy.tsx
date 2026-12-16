@@ -41,9 +41,9 @@ export function Privacy() {
           <p>
             If you connect a calendar in Settings, Worklog keeps its secret iCal link (up to five)
             and reads the times of your events to find when you work best. The link is never shown
-            again, not even to you, and only the server can read it. When you click Analyze, the
-            titles of events next to your sessions are sent to Claude (Anthropic) to write the
-            analysis. Remove in Settings deletes the link.
+            again, not even to you, and only the server can read it. When you click Analyze, only
+            totals from your calendar (hours of events, free time and when it falls) are sent to
+            Claude (Anthropic), never event titles. Remove in Settings deletes the link.
           </p>
         </section>
 
@@ -51,10 +51,15 @@ export function Privacy() {
           <h2 className="wl-h2">Analyze</h2>
           <p>
             When you click Analyze in Charts, Worklog works out your numbers for that period and
-            sends them to Claude (Anthropic) to write the analysis, along with each session’s
-            start time, length, project, goal, outcome and what you produced (each cut to 120
-            characters), and, if you’ve connected a calendar, the titles of events just before
-            your sessions. The analysis is saved so it opens instantly next time.
+            the 8 weeks before it, and sends them to Claude (Anthropic) to write the analysis,
+            along with each session’s start time, length, project, kind of work, goal, outcome
+            and what you produced (goal and output cut to 120 characters), and the previous
+            analysis’s “One thing to try”. The analysis is saved so it opens instantly next time.
+          </p>
+          <p>
+            When you save or edit a session, its goal and what you produced are sent to Claude
+            (Anthropic) once to sort it into a kind of work: writing, building, reading,
+            planning, admin or other. Only the kind is kept.
           </p>
         </section>
 

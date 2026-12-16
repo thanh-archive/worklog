@@ -121,11 +121,22 @@ The user is learning. Explain each command in one plain line before running it.
   ANTHROPIC_API_KEY; model claude-sonnet-5-5). Every number comes from
   `_shared/analysis-input.ts` (pure, tested; its period math must match
   periods.ts, a test checks). The prompt is `analyze-period/prompt.ts`,
-  word for word. `period_analyses` caches one result per period, keyed by
+  word for word. The input is plain English under short headings, never
+  JSON or code names (a test checks); "lately" = the 8 weeks to the
+  period's end; groups under 5 sessions are dropped. The reply is
+  headline, summary, made, 3 patterns, try; the previous period's try is
+  shown to Claude. `period_analyses` caches one result per period, keyed by
   a hash of everything Claude is shown; `claim_analysis_call` allows 20
   Claude calls per person per 24 hours. Both tables: service role only.
   Logic in `analyze-period/handler.ts` (tested with fakes); index.ts wires
   the database, calendars and Claude.
+- Work type: `sessions.work_type` (writing | building | reading | planning |
+  admin | other) is set by Edge Function `classify-session` (one
+  claude-haiku-5-5 call from goal + output; logic in `classify.ts`, tested),
+  which the app calls without waiting after Save and after an edit. A failed
+  call leaves it empty. The service role may update only that column.
+  `scripts/backfill-work-types.mjs` fills old sessions (needs the CLI
+  logged in; reads the service role key itself).
 - Calendars for analysis (Settings → "Use my calendar in analysis"): up to 5
   secret iCal links in `calendar_sources`. The app sees only id and
   created_at (never url) and can delete its own rows; only the service role

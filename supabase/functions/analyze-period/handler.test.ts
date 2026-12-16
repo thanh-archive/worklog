@@ -10,17 +10,19 @@ const NOW = at(12, 16, 12);
 const WEEK = new Date(at(12, 7, 0)).toISOString();
 
 const s = (start: number, outcome: InputSession["outcome"]): InputSession =>
-  ({ startedAt: start, endedAt: start + 3_600_000, pausedSeconds: 0, project: "Thesis", goal: "Write", output: null, outcome });
+  ({ startedAt: start, endedAt: start + 3_600_000, pausedSeconds: 0, project: "Thesis", goal: "Write", output: null, outcome, workType: "writing" });
 const FOUR = [s(at(12, 7, 9), "hit"), s(at(12, 8, 9), "hit"), s(at(12, 9, 9), "missed"), s(at(12, 1, 9), "hit")];
 
 const GOOD = {
-  headline: "Your hit rate held at 67% while hours went up.",
-  verdict: "better",
-  versus_last: "You logged 3.0h, up from 1.0h. Hit rate is 67% so far.",
-  where_time_went: "All of it went to Thesis. Most sessions were writing.",
-  best_conditions: "Morning sessions hit more often. That pattern needs more sessions to be sure.",
-  leak: null,
-  try: "Put one 60-minute Thesis session in Thursday's 10:00 slot.",
+  headline: "A steadier week than the last, mostly because you kept to mornings.",
+  summary: "Three mornings in a row carried it. Wednesday stalled.",
+  made: "You drafted most of the Thesis intro. The Wednesday session ended without a draft.",
+  patterns: [
+    { title: "Mornings are when you finish things.", body: "Almost every morning session lately ended with the goal met." },
+    { title: "A big day buys a quiet one.", body: "After a long day you usually do much less." },
+    { title: "Free time goes unused.", body: "You worked in about a third of your free time." },
+  ],
+  try: "Test one long Thesis session on Thursday, 9 to 11:30am.",
 };
 
 // A fake world: an in-memory cache and a Claude that answers from a list.
@@ -46,11 +48,12 @@ describe("analyze-period", () => {
   it("sends the verbatim prompt and the numbers to Claude, and returns the analysis with the footer's numbers", async () => {
     const deps = world([JSON.stringify(GOOD)]);
     const result = await ask(deps);
-    expect(result).toEqual({ ...GOOD, label: "Dec 7 - 13, 2026", sessions: 4, span: "8 weeks", cached: false });
+    expect(result).toEqual({ ...GOOD, label: "Dec 7 - 13, 2026", sessions: 3, latelySessions: 4, calendar: false, cached: false });
     const [system, user] = vi.mocked(deps.claude).mock.calls[0];
     expect(system).toBe(SYSTEM_PROMPT);
-    expect(user).toContain("Period: Dec 7 - 13, 2026\nCompared with: last week\nTime zone: America/New_York");
-    expect(user).toContain('"hit_rate":67');
+    expect(user).toContain("When\nThis week is Dec 7 - 13, 2026.");
+    expect(user).toContain("Amount\nThis week: 3 hours over 3 sessions.\nLast week: 1 hour over 1 session.");
+    expect(user).not.toContain("One thing to try");
     expect(MODEL).toBe("claude-sonnet-5-5");
   });
 
@@ -77,8 +80,8 @@ describe("analyze-period", () => {
     expect((await ask(fixed)).headline).toBe(GOOD.headline);
     expect(fixed.claude).toHaveBeenCalledTimes(2);
 
-    const broken = world(["{}", JSON.stringify({ ...GOOD, verdict: "great" })]);
-    await expect(ask(broken)).rejects.toThrow('right shape twice (verdict "great")');
+    const broken = world(["{}", JSON.stringify({ ...GOOD, patterns: "three" })]);
+    await expect(ask(broken)).rejects.toThrow("right shape twice (patterns isn't a list)");
     expect(broken.save).not.toHaveBeenCalled();
   });
 
@@ -88,10 +91,11 @@ describe("analyze-period", () => {
     expect(deps.claude).not.toHaveBeenCalled();
   });
 
-  it("with fewer than 3 sessions, keeps only headline and try", async () => {
-    const short = { headline: "Too little to compare yet.", verdict: null, versus_last: null, where_time_went: null, best_conditions: null, leak: null, try: "Do one session." };
-    const result = await ask(world([JSON.stringify(short)], [FOUR[0]]));
-    expect(result).toMatchObject({ ...short, cached: false });
+  it("shows Claude last week's one thing to try", async () => {
+    const deps = world([JSON.stringify(GOOD), JSON.stringify(GOOD)]);
+    await ask(deps, { period_type: "W", period_start: new Date(at(11, 30, 0)).toISOString() });
+    await ask(deps);
+    expect(vi.mocked(deps.claude).mock.calls[1][1]).toContain(`Last week's "One thing to try"\n${GOOD.try}`);
   });
 
   it("refuses a bad period", async () => {
@@ -102,7 +106,8 @@ describe("analyze-period", () => {
   it("asks for sessions and calendar events far enough back", async () => {
     const deps = world([JSON.stringify(GOOD)]);
     await ask(deps);
-    expect(vi.mocked(deps.sessions).mock.calls[0].slice(1)).toEqual([at(10, 19, 0), at(12, 14, 0)]); // 8 weeks to the week's end
+    // 8 weeks to the week's end, plus the day before (for "the day after …")
+    expect(vi.mocked(deps.sessions).mock.calls[0].slice(1)).toEqual([at(10, 18, 0), at(12, 14, 0)]);
     expect(vi.mocked(deps.calendar).mock.calls[0][2]).toBe(at(12, 24, 0)); // through the next 7 days
   });
 
@@ -117,20 +122,20 @@ describe("analyze-period", () => {
 });
 
 describe("readAnalysis", () => {
-  it("needs a headline and a try; every other section may be left out", () => {
-    expect(readAnalysis(JSON.stringify(GOOD), 5)).toEqual(GOOD);
-    expect(readAnalysis(JSON.stringify({ ...GOOD, leak: "Evenings miss." }), 5)).toMatchObject({ leak: "Evenings miss." });
-    // Too few sessions in a group, or nothing to compare with: Claude leaves it out.
-    expect(readAnalysis(JSON.stringify({ ...GOOD, best_conditions: null, verdict: null, versus_last: "" }), 5))
-      .toMatchObject({ best_conditions: null, verdict: null, versus_last: null, where_time_went: GOOD.where_time_went });
-    expect(readAnalysis(JSON.stringify({ ...GOOD, try: null }), 5)).toEqual({ problem: "no try" });
-    expect(readAnalysis(JSON.stringify({ ...GOOD, verdict: "great" }), 5)).toEqual({ problem: 'verdict "great"' });
-    expect(readAnalysis("", 5)).toEqual({ problem: "empty reply" });
+  it("needs a headline and a try; the rest may be left out", () => {
+    expect(readAnalysis(JSON.stringify(GOOD))).toEqual(GOOD);
+    expect(readAnalysis(JSON.stringify({ ...GOOD, summary: "", made: null }))).toMatchObject({ summary: null, made: null });
+    expect(readAnalysis(JSON.stringify({ ...GOOD, try: null }))).toEqual({ problem: "no try" });
+    expect(readAnalysis(JSON.stringify({ ...GOOD, headline: " " }))).toEqual({ problem: "no headline" });
+    expect(readAnalysis("")).toEqual({ problem: "empty reply" });
+    expect(readAnalysis("{")).toEqual({ problem: "not JSON" });
   });
 
-  it("with fewer than 3 sessions, drops everything but headline and try", () => {
-    expect(readAnalysis(JSON.stringify(GOOD), 2)).toEqual({
-      headline: GOOD.headline, verdict: null, versus_last: null, where_time_went: null, best_conditions: null, leak: null, try: GOOD.try,
-    });
+  it("keeps at most three whole patterns", () => {
+    const four = [...GOOD.patterns, { title: "Fourth.", body: "Extra." }];
+    expect(readAnalysis(JSON.stringify({ ...GOOD, patterns: four })) ).toMatchObject({ patterns: GOOD.patterns });
+    const gaps = [{ title: "No body.", body: "" }, GOOD.patterns[0], null];
+    expect(readAnalysis(JSON.stringify({ ...GOOD, patterns: gaps }))).toMatchObject({ patterns: [GOOD.patterns[0]] });
+    expect(readAnalysis(JSON.stringify({ ...GOOD, patterns: undefined }))).toMatchObject({ patterns: [] });
   });
 });
