@@ -292,7 +292,31 @@ export type AnalysisText = {
   sessions: number; // in the period
   latelySessions: number; // in the 8 weeks to the period's end
   calendar: boolean; // calendar facts were included
+  calendarEvents: number; // events in the period so far
+  freeHours: number; // free time in the period so far, rounded
+  angles: string[]; // the kinds of pattern there's enough to go on: "rhythm", "timing", …
 };
+
+// "Lately": the 8 weeks to the period's end, never before the account's
+// first day, and only up to now.
+function latelyWindow(period: ResolvedPeriod, zone: Zone, createdAt: number): [number, number] {
+  return [Math.max(zone.addDays(period.end, -LATELY_DAYS), zone.startOfDay(createdAt)), Math.min(period.end, period.countedEnd)];
+}
+
+// Sessions in the period and lately: "17 this week, 112 in 8 weeks".
+export function sessionCounts(period: ResolvedPeriod, zone: Zone, createdAt: number, sessions: InputSession[]): { period: number; lately: number } {
+  const [a, b] = latelyWindow(period, zone, createdAt);
+  return {
+    period: sessions.filter((s) => s.startedAt >= period.start && s.startedAt < period.end).length,
+    lately: sessions.filter((s) => s.startedAt >= a && s.startedAt < b).length,
+  };
+}
+
+// Which kinds of pattern the text gives Claude enough to go on, by heading.
+const ANGLES: [string, string][] = [
+  ["Across days", "rhythm"], ["Daily limit, lately", "daily limit"], ["Switching, lately", "switching"],
+  ["Timing, lately", "timing"], ["Goals by project, lately", "goals"], ["Calendar", "calendar"],
+];
 
 // The first moment sessions are needed from: a day before "lately" (for
 // "the day after …"), or the previous period's start if earlier.
@@ -333,8 +357,7 @@ export function buildAnalysisText(args: {
 
   const current = between(period.start, period.end);
   const previous = period.previous ? between(period.previous.start, period.previous.end) : null;
-  const latelyStart = Math.max(zone.addDays(period.end, -LATELY_DAYS), firstDay);
-  const latelyEnd = Math.min(period.end, period.countedEnd);
+  const [latelyStart, latelyEnd] = latelyWindow(period, zone, args.createdAt);
   const lately = between(latelyStart, latelyEnd);
   const days = (a: number, b: number) => {
     const out: number[] = [];
@@ -501,9 +524,11 @@ export function buildAnalysisText(args: {
   }));
 
   // Calendar.
+  let free = 0, calendarEvents = 0;
   if (events) {
     const busy = (a: number, b: number) => sum(merged(events, a, b).map(([x, y]) => y - x)) / 1000;
-    let free = 0, workedFree = 0;
+    let workedFree = 0;
+    calendarEvents = events.filter((e) => +e.end > period.start && +e.start < period.countedEnd).length;
     for (const d of counted) {
       for (const [a, b] of freeGaps(events, zone, d)) {
         free += b - a;
@@ -540,5 +565,10 @@ export function buildAnalysisText(args: {
 
   if (args.lastTry) section(`Last ${k.word}'s "One thing to try"`, [cut(args.lastTry, 600)]);
 
-  return { text: sections.join("\n\n"), sessions: current.length, latelySessions: lately.length, calendar: !!events };
+  const angles = ANGLES.filter(([title]) => sections.some((x) => x.startsWith(`${title}\n`))).map(([, a]) => a);
+  if (sections.some((x) => x.startsWith("Sessions ") && !x.endsWith("\nNone."))) angles.push("output");
+  return {
+    text: sections.join("\n\n"), sessions: current.length, latelySessions: lately.length, calendar: !!events,
+    calendarEvents, freeHours: Math.round(free / 3_600_000), angles,
+  };
 }

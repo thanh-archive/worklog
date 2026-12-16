@@ -6,6 +6,7 @@
 // Shapes follow SPEC.md's data model, with times as milliseconds
 // (Date.now() style). Totals, streaks and hours are NOT here: SPEC.md says
 // they're always calculated from sessions (see src/lib/stats.ts).
+import { type ProgressEvent, parseLine, splitLines } from "./lib/analysisProgress";
 import { browserTimeZone } from "./lib/stats";
 import type { RunningSession } from "./lib/timer";
 import { supabase, SUPABASE_KEY, SUPABASE_URL } from "./lib/supabase";
@@ -322,8 +323,41 @@ export type PeriodAnalysis = {
   calendar: boolean; // … plus your calendar."
 };
 
-export async function analyzePeriod(periodType: "W" | "M" | "6M" | "Y", periodStart: number): Promise<PeriodAnalysis> {
-  return callFunction<PeriodAnalysis>("analyze-period", { period_type: periodType, period_start: new Date(periodStart).toISOString() });
+// The answer streams as lines of JSON: progress events (passed to
+// onProgress as they arrive), then the result or an error. `cached` is
+// true when a saved analysis was used: then no progress comes first.
+export async function analyzePeriod(
+  periodType: "W" | "M" | "6M" | "Y",
+  periodStart: number,
+  onProgress: (event: ProgressEvent) => void,
+): Promise<PeriodAnalysis & { cached: boolean }> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Sign in again to analyze.");
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/analyze-period`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ period_type: periodType, period_start: new Date(periodStart).toISOString() }),
+  }).catch(() => null);
+  if (!response) throw new Error("The server didn't answer. Try again.");
+  if (!response.ok || !response.body) {
+    const message = await response.json().then((j: { error?: string; message?: string }) => j.error ?? j.message).catch(() => null);
+    throw new Error(message ?? "The server didn't answer. Try again.");
+  }
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    const { lines, rest } = splitLines(done ? `${buffer}\n` : buffer + value);
+    buffer = rest;
+    for (const line of lines) {
+      const read = parseLine<PeriodAnalysis & { cached: boolean }>(line);
+      if (read?.kind === "progress") onProgress(read.event);
+      else if (read?.kind === "result") return read.result;
+      else if (read?.kind === "error") throw new Error(read.message);
+    }
+    if (done) throw new Error("The analysis stopped before it finished. Try again.");
+  }
 }
 
 // ---------------------------------------------------------------- question sync

@@ -2,6 +2,8 @@
 // (index.ts wires the real ones; handler.test.ts passes fakes).
 //
 // POST { period_type: "W" | "M" | "6M" | "Y", period_start: ISO time }
+// Progress goes to `emit` as each step really finishes (index.ts streams
+// these to the browser as lines of JSON); see ProgressEvent.
 //   1. Work out every number in code and write it as plain sentences
 //      (_shared/analysis-input.ts), with the previous period's "One thing
 //      to try" if there was one.
@@ -11,8 +13,9 @@
 //      check the reply's shape (one retry), save it and return it.
 import {
   type CalendarEvent, type InputSession, type PeriodType, Zone,
-  buildAnalysisText, loadFrom, resolvePeriod,
+  buildAnalysisText, loadFrom, resolvePeriod, sessionCounts,
 } from "../_shared/analysis-input.ts";
+import { partCounter } from "./parts.ts";
 import { SYSTEM_PROMPT } from "./prompt.ts";
 
 export const MODEL = "claude-sonnet-5-5";
@@ -38,13 +41,30 @@ export type Deps = {
   now: () => number;
   user: (userId: string) => Promise<{ timeZone: string; createdAt: number }>;
   sessions: (userId: string, from: number, to: number) => Promise<InputSession[]>;
-  // Timed events, or null when no calendar is connected or none could be read.
+  // Timed events, or null when no calendar is connected. Throws when none
+  // of the connected calendars could be read.
   calendar: (userId: string, from: number, to: number) => Promise<CalendarEvent[] | null>;
-  cached: (userId: string, type: PeriodType, start: string) => Promise<{ inputHash: string; result: AnalysisResult } | null>;
-  save: (userId: string, type: PeriodType, start: string, inputHash: string, result: AnalysisResult) => Promise<void>;
+  cached: (userId: string, type: PeriodType, start: string) => Promise<Saved | null>;
+  save: (userId: string, type: PeriodType, start: string, saved: Saved) => Promise<void>;
   claimCall: (userId: string) => Promise<boolean>; // false = today's limit is used up
-  claude: (system: string, user: string) => Promise<string>; // the reply's JSON text
+  // The reply's JSON text. Streams: onText gets the text so far as it grows.
+  claude: (system: string, user: string, onText: (textSoFar: string) => void) => Promise<string>;
 };
+
+// A saved analysis. inputHash covers everything Claude was shown;
+// sessionsHash only the sessions, so a request can tell early (before the
+// slow calendar read) that the saved one will probably do.
+export type Saved = { inputHash: string; sessionsHash: string | null; result: AnalysisResult };
+
+// What the browser is told while it waits. Each is sent once the step has
+// really finished; "writing" each time another part of the review is done.
+export type StepName = "sessions" | "calendar" | "patterns";
+export type ProgressEvent =
+  | { step: StepName; status: "done" | "failed"; detail: string }
+  | { step: "writing"; status: "progress"; parts: number };
+
+const IN_PERIOD: Record<PeriodType, string> = { W: "this week", M: "this month", "6M": "in these 6 months", Y: "this year" };
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
@@ -126,7 +146,12 @@ async function sha256(s: string): Promise<string> {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function analyzePeriod(userId: string, body: unknown, deps: Deps): Promise<AnalysisResult & { cached: boolean }> {
+export async function analyzePeriod(
+  userId: string,
+  body: unknown,
+  deps: Deps,
+  emit: (event: ProgressEvent) => void = () => {},
+): Promise<AnalysisResult & { cached: boolean }> {
   const { period_type: type, period_start: startText } = (body ?? {}) as { period_type?: unknown; period_start?: unknown };
   if (typeof startText !== "string" || typeof type !== "string") throw new HttpError(400, "Send period_type and period_start.");
 
@@ -141,34 +166,63 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   const period = resolvePeriod(type as PeriodType, Date.parse(startText), zone, now, me.createdAt);
   if (!period) throw new HttpError(400, `That isn't the start of a period (${type} ${startText}, time zone ${zone.name}).`);
 
-  // 1. The numbers, as sentences.
+  // Progress is held back while a saved analysis will probably do: then the
+  // browser skips the checklist and shows the review at once. It's sent
+  // (all of it so far, then live) as soon as Claude has to write.
+  let live = false;
+  const held: ProgressEvent[] = [];
+  const send = (e: ProgressEvent) => (live ? emit(e) : held.push(e));
+  const goLive = () => {
+    if (live) return;
+    live = true;
+    held.splice(0).forEach(emit);
+  };
+
+  // 1. Sessions.
+  const key = new Date(period.start).toISOString();
   const from = loadFrom(period, zone);
   const sessions = await step("reading your sessions", () => deps.sessions(userId, from, period.end));
-  // A calendar that can't be read never stops the analysis: it's left out.
+  const sessionsHash = await sha256(JSON.stringify([MODEL, SYSTEM_PROMPT, period.type, key, sessions]));
+  const saved = await step("reading the saved analysis", () => deps.cached(userId, period.type, key));
+  if (!saved || saved.sessionsHash !== sessionsHash) goLive();
+  const counts = sessionCounts(period, zone, me.createdAt, sessions);
+  send({ step: "sessions", status: "done", detail: `${counts.period} ${IN_PERIOD[period.type]}, ${counts.lately} in 8 weeks` });
+
+  // 2. The calendar. One that can't be read never stops the analysis.
+  let calendarFailed = false;
   const events = await deps.calendar(userId, from - 60 * 60_000, zone.addDays(zone.startOfDay(now), 8)).catch((e) => {
     console.warn(`analyze-period: calendars skipped: ${e instanceof Error ? e.message : e}`);
+    calendarFailed = true;
     return null;
   });
-  const key = new Date(period.start).toISOString();
   const lastTry = period.previous
     ? (await step("reading the last review", () => deps.cached(userId, period.type, new Date(period.previous!.start).toISOString())))?.result.try ?? null
     : null;
   const input = buildAnalysisText({ period, zone, now, createdAt: me.createdAt, sessions, events, lastTry });
+  send(calendarFailed
+    ? { step: "calendar", status: "failed", detail: "Couldn't read your calendar, going on without it" }
+    : { step: "calendar", status: "done", detail: events ? `${plural(input.calendarEvents, "event")}, ${plural(input.freeHours, "free hour")}` : "No calendar connected" });
+
+  // 3. Patterns: what there's enough to go on.
+  const angles = input.angles.join(", ");
+  send({ step: "patterns", status: "done", detail: angles.charAt(0).toUpperCase() + angles.slice(1) });
+
+  // 4. The cache.
   const message = input.text;
-
-  // 2. The cache.
   const inputHash = await sha256(JSON.stringify([MODEL, SYSTEM_PROMPT, message]));
-  const saved = await step("reading the saved analysis", () => deps.cached(userId, period.type, key));
   if (saved && saved.inputHash === inputHash) return { ...saved.result, cached: true };
+  goLive();
 
-  // 3. Claude.
+  // 5. Claude, streamed: progress each time another part is finished.
   if (!(await step("checking today's limit", () => deps.claimCall(userId)))) {
     throw new HttpError(429, `You've run ${DAILY_LIMIT} analyses in the last day. Try again tomorrow.`);
   }
   let analysis: Analysis | null = null;
   let problem = "";
   for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
-    const read = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)));
+    if (attempt > 0) send({ step: "writing", status: "progress", parts: 0 }); // starting over
+    const onText = partCounter((parts) => send({ step: "writing", status: "progress", parts }));
+    const read = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message, onText)));
     if ("problem" in read) {
       problem = read.problem;
       console.warn(`analyze-period: reply ${attempt + 1} rejected: ${problem}`);
@@ -177,6 +231,6 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   if (!analysis) throw new Error(`Claude's reply didn't have the right shape twice (${problem})`);
 
   const result: AnalysisResult = { ...analysis, label: period.label, sessions: input.sessions, latelySessions: input.latelySessions, calendar: input.calendar };
-  await step("saving the analysis", () => deps.save(userId, period.type, key, inputHash, result));
+  await step("saving the analysis", () => deps.save(userId, period.type, key, { inputHash, sessionsHash, result }));
   return { ...result, cached: false };
 }

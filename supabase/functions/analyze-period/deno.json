@@ -1,6 +1,7 @@
 {
   "nodeModulesDir": "none",
   "imports": {
-    "ical.js": "npm:ical.js@2.2.1"
+    "ical.js": "npm:ical.js@2.2.1",
+    "partial-json": "npm:partial-json@0.1.7"
   }
 }

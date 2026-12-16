@@ -1,7 +1,7 @@
 // Tests for analyze-period's handler, with Claude and the database faked.
 import { describe, expect, it, vi } from "vitest";
 import { type InputSession, Zone } from "../_shared/analysis-input";
-import { type AnalysisResult, type Deps, HttpError, MODEL, analyzePeriod, readAnalysis } from "./handler";
+import { type Deps, HttpError, MODEL, type ProgressEvent, type Saved, analyzePeriod, readAnalysis } from "./handler";
 import { SYSTEM_PROMPT } from "./prompt";
 
 const z = new Zone("America/New_York");
@@ -27,22 +27,31 @@ const GOOD = {
 
 // A fake world: an in-memory cache and a Claude that answers from a list.
 function world(replies: string[], sessions = FOUR, overrides: Partial<Deps> = {}) {
-  const store = new Map<string, { inputHash: string; result: AnalysisResult }>();
+  const store = new Map<string, Saved>();
   const deps: Deps = {
     now: () => NOW,
     user: async () => ({ timeZone: "America/New_York", createdAt: at(1, 1, 0) }),
     sessions: vi.fn(async () => sessions),
     calendar: vi.fn(async () => null),
     cached: async (u, t, st) => store.get(`${u}/${t}/${st}`) ?? null,
-    save: vi.fn(async (u, t, st, inputHash, result) => void store.set(`${u}/${t}/${st}`, { inputHash, result })),
+    save: vi.fn(async (u, t, st, saved) => void store.set(`${u}/${t}/${st}`, saved)),
     claimCall: vi.fn(async () => true),
-    claude: vi.fn(async () => replies.shift() ?? "{}"),
+    // Streams the reply 9 characters at a time.
+    claude: vi.fn(async (_s: string, _u: string, onText: (t: string) => void) => {
+      const reply = replies.shift() ?? "{}";
+      for (let i = 9; i < reply.length + 9; i += 9) onText(reply.slice(0, i));
+      return reply;
+    }),
     ...overrides,
   };
   return deps;
 }
 
-const ask = (deps: Deps, body: object = { period_type: "W", period_start: WEEK }) => analyzePeriod("ann", body, deps);
+const ask = (deps: Deps, body: object = { period_type: "W", period_start: WEEK }, emit?: (e: ProgressEvent) => void) => analyzePeriod("ann", body, deps, emit);
+const listen = () => {
+  const events: ProgressEvent[] = [];
+  return { events, emit: (e: ProgressEvent) => void events.push(e) };
+};
 
 describe("analyze-period", () => {
   it("sends the verbatim prompt and the numbers to Claude, and returns the analysis with the footer's numbers", async () => {
@@ -113,11 +122,61 @@ describe("analyze-period", () => {
 
   it("goes on without the calendar when it can't be read, and names the step that failed", async () => {
     const deps = world([JSON.stringify(GOOD)], FOUR, { calendar: vi.fn(async () => { throw new Error("CPU"); }) });
-    expect((await ask(deps)).headline).toBe(GOOD.headline);
+    const { events, emit } = listen();
+    expect((await ask(deps, undefined, emit)).headline).toBe(GOOD.headline);
+    expect(events[1]).toEqual({ step: "calendar", status: "failed", detail: "Couldn't read your calendar, going on without it" });
     const failing = world([], FOUR, { sessions: vi.fn(async () => { throw new Error("relation missing"); }) });
     await expect(ask(failing)).rejects.toThrow("reading your sessions: relation missing");
     const denied = world([], FOUR, { user: vi.fn(async () => { throw { message: "permission denied for table users", code: "42501" }; }) });
     await expect(ask(denied)).rejects.toThrow("reading your account: permission denied for table users");
+  });
+});
+
+describe("progress", () => {
+  const ev = (start: number, end: number) => ({ start: new Date(start), end: new Date(end), title: "Class" });
+
+  it("reports each step as it finishes, then each part as it's written", async () => {
+    const calendar = vi.fn(async () => [ev(at(12, 8, 12), at(12, 8, 14))]);
+    const deps = world([JSON.stringify(GOOD)], FOUR, { calendar });
+    const { events, emit } = listen();
+    await ask(deps, undefined, emit);
+    expect(events.slice(0, 3)).toEqual([
+      { step: "sessions", status: "done", detail: "3 this week, 4 in 8 weeks" },
+      { step: "calendar", status: "done", detail: "1 event, 96 free hours" }, // 7 × 14 hours − 2
+      { step: "patterns", status: "done", detail: "Rhythm, calendar, output" },
+    ]);
+    expect(events.slice(3)).toEqual([1, 2, 3, 4, 5, 6, 7].map((parts) => ({ step: "writing", status: "progress", parts })));
+  });
+
+  it("says when no calendar is connected", async () => {
+    const { events, emit } = listen();
+    await ask(world([JSON.stringify(GOOD)]), undefined, emit);
+    expect(events[1]).toEqual({ step: "calendar", status: "done", detail: "No calendar connected" });
+  });
+
+  it("starts the part count over when Claude has to try again", async () => {
+    const { events, emit } = listen();
+    await ask(world([JSON.stringify({ ...GOOD, try: "" }), JSON.stringify(GOOD)]), undefined, emit);
+    const parts = events.filter((e) => e.step === "writing").map((e) => (e.step === "writing" ? e.parts : -1));
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("sends nothing when the saved review is used, so the browser skips the checklist", async () => {
+    const deps = world([JSON.stringify(GOOD)]);
+    await ask(deps);
+    const { events, emit } = listen();
+    expect((await ask(deps, undefined, emit)).cached).toBe(true);
+    expect(events).toEqual([]);
+  });
+
+  it("when only the calendar changed, sends the steps so far at once, then goes on live", async () => {
+    let n = 0;
+    const calendar = vi.fn(async () => (n++ ? [ev(at(12, 8, 12), at(12, 8, 14))] : null));
+    const deps = world([JSON.stringify(GOOD), JSON.stringify(GOOD)], FOUR, { calendar });
+    await ask(deps);
+    const { events, emit } = listen();
+    expect((await ask(deps, undefined, emit)).cached).toBe(false);
+    expect(events.map((e) => e.step)).toEqual(["sessions", "calendar", "patterns", ...Array(7).fill("writing")]);
   });
 });
 

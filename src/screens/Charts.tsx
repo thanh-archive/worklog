@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { analyzePeriod, type PeriodAnalysis } from "../data";
+import { type ProgressEvent, type StepView, checklist } from "../lib/analysisProgress";
 import {
   EXPLORE_KEY, PERIOD_KINDS, averageOf, barSeconds, comparisonWindow, getPeriod, maxOffset, percentChange, totalsBetween,
   type Period, type PeriodKind, type Totals,
@@ -35,8 +36,10 @@ export function Charts() {
   const shown = analysis?.key === periodKey ? analysis : null;
   const analyze = () => {
     const key = periodKey;
-    setAnalysis({ key, phase: "busy" });
-    const request = mode === "real" ? analyzePeriod(kind, period.start) : demoAnalysis(period, current.sessions);
+    setAnalysis({ key, phase: "busy", events: [] });
+    // Each progress event from the server moves the checklist on.
+    const onProgress = (e: ProgressEvent) => setAnalysis((a) => (a?.key === key && a.phase === "busy" ? { ...a, events: [...a.events, e] } : a));
+    const request = mode === "real" ? analyzePeriod(kind, period.start, onProgress) : demoAnalysis(period, current.sessions, onProgress);
     request.then(
       (result) => setAnalysis((a) => (a?.key === key ? { key, phase: "done", result } : a)),
       (e: Error) => setAnalysis((a) => (a?.key === key ? { key, phase: "error", message: e.message } : a)),
@@ -84,7 +87,7 @@ export function Charts() {
           </div>
 
           <div className="wl-charts-title">
-            <h1>{period.label}</h1>
+            {/* Arrows first, so they never move when the title's width changes. */}
             <div className="wl-charts-steps">
               <button type="button" aria-label="Earlier" disabled={back >= oldest} onClick={() => step(back + 1)}>
                 <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5" /></svg>
@@ -93,6 +96,7 @@ export function Charts() {
                 <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5" /></svg>
               </button>
             </div>
+            <h1>{period.label}</h1>
           </div>
 
           {view === "time" ? (
@@ -107,7 +111,7 @@ export function Charts() {
           )}
 
           {shown ? (
-            <AnalysisPanel state={shown} period={period} sessions={current.sessions} onHide={() => setAnalysis(null)} onRetry={analyze} />
+            <AnalysisPanel state={shown} period={period} onHide={() => setAnalysis(null)} onRetry={analyze} />
           ) : (
             <button type="button" className="wl-charts-analyze" onClick={analyze} aria-controls="wl-analysis" aria-expanded="false">
               <Sparkle />{ANALYZE[kind]}
@@ -297,7 +301,7 @@ function ProjectsView({ period, current, previous, nameOf }: {
 // design/charts/Charts-Time.html (click flow), Charts-Time-Analysis.html (open)
 
 type Analysis =
-  | { key: string; phase: "busy" }
+  | { key: string; phase: "busy"; events: ProgressEvent[] } // none yet: maybe a saved review
   | { key: string; phase: "done"; result: PeriodAnalysis }
   | { key: string; phase: "error"; message: string };
 
@@ -321,16 +325,36 @@ function Sparkle() {
   );
 }
 
-function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
+// Grey ring (waiting), spinner (running), green check (done).
+function StepIcon({ state }: { state: StepView["state"] }) {
+  if (state === "done") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="9" className="wl-analysis-check-fill" />
+        <path d="M6 10.2l2.7 2.7L14.2 7.4" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="wl-analysis-check-mark" />
+      </svg>
+    );
+  }
+  if (state === "running") {
+    return (
+      <svg className="wl-analysis-spin" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.5" fill="none" strokeWidth="2" className="wl-analysis-spin-track" />
+        <path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" strokeWidth="2" strokeLinecap="round" className="wl-analysis-spin-arc" />
+      </svg>
+    );
+  }
+  return <span className="wl-analysis-ring" aria-hidden="true" />;
+}
+
+function AnalysisPanel({ state, period, onHide, onRetry }: {
   state: Analysis;
   period: Period;
-  sessions: number; // this period's, for "Reading 17 sessions…"
   onHide: () => void;
   onRetry: () => void;
 }) {
   const busy = state.phase === "busy";
   let status: string;
-  if (state.phase === "busy") status = `Reading ${sessions} ${sessions === 1 ? "session" : "sessions"} from ${period.label}...`;
+  if (state.phase === "busy") status = `Analyzing ${period.label}`;
   else if (state.phase === "done") status = `${YOUR[period.kind]}, ${state.result.label}`;
   else status = /^Couldn.t write the analysis/.test(state.message) || /analyses in the last day/.test(state.message) ? state.message : `Couldn’t write the analysis. ${state.message}`;
 
@@ -356,12 +380,6 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
     <section id="wl-analysis" className="wl-analysis" aria-label="Analysis" aria-busy={busy}>
       <div className="wl-analysis-head">
         <div className="wl-analysis-status">
-          {busy && (
-            <svg className="wl-analysis-spin" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="10" cy="10" r="7.5" fill="none" strokeWidth="2" className="wl-analysis-spin-track" />
-              <path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" strokeWidth="2" strokeLinecap="round" className="wl-analysis-spin-arc" />
-            </svg>
-          )}
           {state.phase === "done" && <span className="wl-analysis-icon"><Sparkle /></span>}
           <span role="status">{status}</span>
         </div>
@@ -371,14 +389,18 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
         {state.phase === "error" && <button type="button" className="wl-analysis-retry" onClick={onRetry}>Try again</button>}
       </div>
 
-      {busy && (
-        <div className="wl-analysis-skeleton" aria-hidden="true">
-          <div style={{ width: "62%" }} className="is-title" />
-          <div style={{ width: "94%" }} className="is-gap" />
-          <div style={{ width: "88%" }} />
-          <div style={{ width: "91%" }} className="is-gap" />
-          <div style={{ width: "70%" }} />
-        </div>
+      {/* Shown from the first progress event: a saved review comes with none,
+          so it appears without the checklist. */}
+      {state.phase === "busy" && state.events.length > 0 && (
+        <ol className="wl-analysis-steps">
+          {checklist(state.events).map((step) => (
+            <li key={step.name} className={`wl-analysis-step is-${step.state}`}>
+              <span className="wl-analysis-step-icon"><StepIcon state={step.state} /></span>
+              <span className="wl-analysis-step-name">{step.name}</span>
+              <span className="wl-analysis-step-detail">{step.detail}</span>
+            </li>
+          ))}
+        </ol>
       )}
 
       {state.phase === "done" && (
@@ -399,7 +421,15 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
 
 // Demo mode (dev only): no account to analyze, so a fixed sample after a
 // moment, to show the flow.
-function demoAnalysis(period: Period, sessions: number): Promise<PeriodAnalysis> {
+function demoAnalysis(period: Period, sessions: number, onProgress: (e: ProgressEvent) => void): Promise<PeriodAnalysis> {
+  // Demo only: there's no server, so the sample's events are played back.
+  const events: ProgressEvent[] = [
+    { step: "sessions", status: "done", detail: `${sessions} this week, 112 in 8 weeks` },
+    { step: "calendar", status: "done", detail: "46 events, 31 free hours" },
+    { step: "patterns", status: "done", detail: "Rhythm, timing, calendar, output" },
+    ...[1, 2, 3, 4, 5, 6, 7].map((parts): ProgressEvent => ({ step: "writing", status: "progress", parts })),
+  ];
+  events.forEach((e, i) => setTimeout(() => onProgress(e), 300 + i * 350));
   return new Promise((resolve) => setTimeout(() => resolve({
     headline: "About the same hours as last week, but cut into smaller pieces, and the small pieces rarely got finished.",
     summary: "Tuesday to Thursday was a strong run, with more than 11 hours across three days. Then you stopped. Friday stayed empty, even though your calendar was clear.",
@@ -414,5 +444,5 @@ function demoAnalysis(period: Period, sessions: number): Promise<PeriodAnalysis>
     sessions,
     latelySessions: 112,
     calendar: true,
-  }), 1600));
+  }), 300 + 10 * 350));
 }
