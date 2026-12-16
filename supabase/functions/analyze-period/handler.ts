@@ -2,32 +2,37 @@
 // (index.ts wires the real ones; handler.test.ts passes fakes).
 //
 // POST { period_type: "W" | "M" | "6M" | "Y", period_start: ISO time }
-//   1. Work out every number in code (_shared/analysis-input.ts).
+//   1. Work out every number in code and write it as plain sentences
+//      (_shared/analysis-input.ts), with the previous period's "One thing
+//      to try" if there was one.
 //   2. Hash that input. A saved analysis with the same hash is returned
 //      as is: new or edited sessions change the hash, so it refreshes itself.
 //   3. Otherwise ask Claude (at most 20 times per person per 24 hours),
 //      check the reply's shape (one retry), save it and return it.
 import {
   type CalendarEvent, type InputSession, type PeriodType, Zone,
-  baselineWindow, buildAnalysisInput, resolvePeriod, userMessage,
+  buildAnalysisText, loadFrom, resolvePeriod,
 } from "../_shared/analysis-input.ts";
 import { SYSTEM_PROMPT } from "./prompt.ts";
 
 export const MODEL = "claude-sonnet-5-5";
 export const DAILY_LIMIT = 20;
 
-export type Verdict = "better" | "worse" | "steady" | "mixed";
+export type Pattern = { title: string; body: string };
 export type Analysis = {
   headline: string;
-  verdict: Verdict | null;
-  versus_last: string | null;
-  where_time_went: string | null;
-  best_conditions: string | null;
-  leak: string | null;
+  summary: string | null;
+  made: string | null;
+  patterns: Pattern[]; // up to 3
   try: string;
 };
-// What the app gets back: the analysis plus the footer's numbers.
-export type AnalysisResult = Analysis & { label: string; sessions: number; span: string };
+// What the app gets back: the review plus the footer's numbers.
+export type AnalysisResult = Analysis & {
+  label: string; // "Dec 7 - 13, 2026"
+  sessions: number; // in the period
+  latelySessions: number; // in the 8 weeks to its end
+  calendar: boolean; // the calendar was read
+};
 
 export type Deps = {
   now: () => number;
@@ -68,19 +73,26 @@ async function step<T>(name: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-// The JSON shape Claude must return (structured outputs).
-const text = { anyOf: [{ type: "string" }, { type: "null" }] };
+// The JSON shape Claude must return (structured outputs). "Exactly three"
+// patterns is asked for in the prompt; structured outputs can't require an
+// array length, so the check below takes up to 3.
 export const ANALYSIS_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["headline", "verdict", "versus_last", "where_time_went", "best_conditions", "leak", "try"],
+  required: ["headline", "summary", "made", "patterns", "try"],
   properties: {
     headline: { type: "string" },
-    verdict: { anyOf: [{ type: "string", enum: ["better", "worse", "steady", "mixed"] }, { type: "null" }] },
-    versus_last: text,
-    where_time_went: text,
-    best_conditions: text,
-    leak: text,
+    summary: { type: "string" },
+    made: { type: "string" },
+    patterns: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "body"],
+        properties: { title: { type: "string" }, body: { type: "string" } },
+      },
+    },
     try: { type: "string" },
   },
 };
@@ -88,14 +100,10 @@ export const ANALYSIS_SCHEMA = {
 const filled = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const orNull = (v: unknown): string | null => (filled(v) ? v.trim() : null);
 
-// The reply, checked. Only headline and try are required: the prompt tells
-// Claude to leave a section out (null) when the data can't support it, and
-// the panel hides those. With fewer than 3 sessions only headline and try
-// are kept. Returns why when the shape is wrong.
-const VERDICTS = ["better", "worse", "steady", "mixed"];
-const OPTIONAL = ["versus_last", "where_time_went", "best_conditions", "leak"] as const;
-
-export function readAnalysis(reply: string, sessions: number): Analysis | { problem: string } {
+// The reply, checked. Headline and try are required; an empty summary or
+// "made" is left out; patterns without a title and body are dropped, and
+// at most 3 are kept. Returns why when the shape is wrong.
+export function readAnalysis(reply: string): Analysis | { problem: string } {
   let x: Record<string, unknown>;
   try {
     x = JSON.parse(reply);
@@ -105,20 +113,12 @@ export function readAnalysis(reply: string, sessions: number): Analysis | { prob
   if (!x || typeof x !== "object") return { problem: "not an object" };
   if (!filled(x.headline)) return { problem: "no headline" };
   if (!filled(x.try)) return { problem: "no try" };
-  if (x.verdict !== null && x.verdict !== undefined && !VERDICTS.includes(x.verdict as string)) return { problem: `verdict ${JSON.stringify(x.verdict)}` };
-  for (const k of OPTIONAL) {
-    if (x[k] !== null && x[k] !== undefined && typeof x[k] !== "string") return { problem: `${k} isn't text` };
-  }
-  const few = sessions < 3;
-  return {
-    headline: x.headline.trim(),
-    verdict: few || !x.verdict ? null : (x.verdict as Verdict),
-    versus_last: few ? null : orNull(x.versus_last),
-    where_time_went: few ? null : orNull(x.where_time_went),
-    best_conditions: few ? null : orNull(x.best_conditions),
-    leak: few ? null : orNull(x.leak),
-    try: x.try.trim(),
-  };
+  if (x.patterns !== undefined && x.patterns !== null && !Array.isArray(x.patterns)) return { problem: "patterns isn't a list" };
+  const patterns = ((x.patterns as unknown[] | null) ?? [])
+    .filter((p): p is Pattern => !!p && typeof p === "object" && filled((p as Pattern).title) && filled((p as Pattern).body))
+    .slice(0, 3)
+    .map((p) => ({ title: p.title.trim(), body: p.body.trim() }));
+  return { headline: x.headline.trim(), summary: orNull(x.summary), made: orNull(x.made), patterns, try: x.try.trim() };
 }
 
 async function sha256(s: string): Promise<string> {
@@ -141,20 +141,22 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   const period = resolvePeriod(type as PeriodType, Date.parse(startText), zone, now, me.createdAt);
   if (!period) throw new HttpError(400, `That isn't the start of a period (${type} ${startText}, time zone ${zone.name}).`);
 
-  // 1. The numbers.
-  const baseline = baselineWindow(period, zone);
-  const from = Math.min(baseline.start, period.previous?.start ?? baseline.start);
+  // 1. The numbers, as sentences.
+  const from = loadFrom(period, zone);
   const sessions = await step("reading your sessions", () => deps.sessions(userId, from, period.end));
   // A calendar that can't be read never stops the analysis: it's left out.
   const events = await deps.calendar(userId, from - 60 * 60_000, zone.addDays(zone.startOfDay(now), 8)).catch((e) => {
     console.warn(`analyze-period: calendars skipped: ${e instanceof Error ? e.message : e}`);
     return null;
   });
-  const input = buildAnalysisInput({ period, zone, now, sessions, events });
-  const message = userMessage(period, zone, input);
+  const key = new Date(period.start).toISOString();
+  const lastTry = period.previous
+    ? (await step("reading the last review", () => deps.cached(userId, period.type, new Date(period.previous!.start).toISOString())))?.result.try ?? null
+    : null;
+  const input = buildAnalysisText({ period, zone, now, createdAt: me.createdAt, sessions, events, lastTry });
+  const message = input.text;
 
   // 2. The cache.
-  const key = new Date(period.start).toISOString();
   const inputHash = await sha256(JSON.stringify([MODEL, SYSTEM_PROMPT, message]));
   const saved = await step("reading the saved analysis", () => deps.cached(userId, period.type, key));
   if (saved && saved.inputHash === inputHash) return { ...saved.result, cached: true };
@@ -166,7 +168,7 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   let analysis: Analysis | null = null;
   let problem = "";
   for (let attempt = 0; attempt < 2 && !analysis; attempt++) {
-    const read = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)), input.this_period.sessions);
+    const read = readAnalysis(await step("asking Claude", () => deps.claude(SYSTEM_PROMPT, message)));
     if ("problem" in read) {
       problem = read.problem;
       console.warn(`analyze-period: reply ${attempt + 1} rejected: ${problem}`);
@@ -174,7 +176,7 @@ export async function analyzePeriod(userId: string, body: unknown, deps: Deps): 
   }
   if (!analysis) throw new Error(`Claude's reply didn't have the right shape twice (${problem})`);
 
-  const result: AnalysisResult = { ...analysis, label: period.label, sessions: input.baseline.sessions, span: input.baseline.span };
+  const result: AnalysisResult = { ...analysis, label: period.label, sessions: input.sessions, latelySessions: input.latelySessions, calendar: input.calendar };
   await step("saving the analysis", () => deps.save(userId, period.type, key, inputHash, result));
   return { ...result, cached: false };
 }

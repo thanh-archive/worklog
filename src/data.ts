@@ -213,6 +213,14 @@ export async function stopSession(s: Session): Promise<boolean> {
 // Finish → Save session: how it went and what you produced.
 export async function saveOutcome(id: string, outcome: Outcome | null, output: string | null) {
   check(await supabase.from("sessions").update({ outcome, output }).eq("id", id).select("id"));
+  sortWorkType(id);
+}
+
+// After a save: classify-session sets the session's kind of work (writing,
+// building, …) for the analysis, from its goal and output. Not awaited, and
+// a failure is ignored: the session is already saved; its kind stays empty.
+function sortWorkType(id: string) {
+  supabase.functions.invoke("classify-session", { body: { session_id: id } }).catch(() => {});
 }
 
 // Finish → Discard: the session is removed.
@@ -304,15 +312,14 @@ export async function removeCalendar(id: string) {
 // numbers the server works out; null fields are left out of the panel.
 export type PeriodAnalysis = {
   headline: string;
-  verdict: "better" | "worse" | "steady" | "mixed" | null;
-  versus_last: string | null;
-  where_time_went: string | null;
-  best_conditions: string | null;
-  leak: string | null;
+  summary: string | null;
+  made: string | null; // "What you made"
+  patterns: { title: string; body: string }[]; // up to 3
   try: string;
   label: string; // "Dec 7 - 13, 2026"
-  sessions: number; // the footer: "from 112 sessions over 8 weeks"
-  span: string;
+  sessions: number; // the footer: "from 12 sessions this week …
+  latelySessions: number; // … and 112 over the last 8 weeks …
+  calendar: boolean; // … plus your calendar."
 };
 
 export async function analyzePeriod(periodType: "W" | "M" | "6M" | "Y", periodStart: number): Promise<PeriodAnalysis> {
@@ -412,6 +419,7 @@ export async function updateSession(s: Session) {
     paused_seconds: s.pausedSeconds,
   }).eq("id", s.id).not("ended_at", "is", null).is("deleted_at", null).select("id"));
   if (!rows.length) throw new Error("That session can’t be edited.");
+  sortWorkType(s.id); // the goal or output may have changed
 }
 
 // Log → Delete marks it deleted (Undo clears the mark). A daily job removes

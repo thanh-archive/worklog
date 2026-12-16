@@ -6,7 +6,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.12.0";
 import { getEvents } from "../_shared/calendar.ts";
 import { adminClient, CORS, env, json, signedInUser } from "../_shared/http.ts";
-import type { InputSession, Outcome } from "../_shared/analysis-input.ts";
+import type { InputSession, Outcome, WorkType } from "../_shared/analysis-input.ts";
 import { ANALYSIS_SCHEMA, type AnalysisResult, type Deps, HttpError, MODEL, StepError, analyzePeriod } from "./handler.ts";
 
 function realDeps(): Deps {
@@ -25,7 +25,7 @@ function realDeps(): Deps {
     async sessions(userId, from, to) {
       const { data, error } = await admin
         .from("sessions")
-        .select("started_at, ended_at, paused_seconds, goal, output, outcome, project_id, projects(name)")
+        .select("started_at, ended_at, paused_seconds, goal, output, outcome, work_type, project_id, projects(name)")
         .eq("user_id", userId)
         .is("deleted_at", null)
         .not("ended_at", "is", null)
@@ -36,7 +36,7 @@ function realDeps(): Deps {
       if (error) throw error;
       return (data as unknown as {
         started_at: string; ended_at: string; paused_seconds: number; goal: string | null; output: string | null;
-        outcome: Outcome | null; project_id: string | null; projects: { name: string } | null;
+        outcome: Outcome | null; work_type: WorkType | null; project_id: string | null; projects: { name: string } | null;
       }[]).map((r): InputSession => ({
         startedAt: Date.parse(r.started_at),
         endedAt: Date.parse(r.ended_at),
@@ -45,6 +45,7 @@ function realDeps(): Deps {
         goal: r.goal,
         output: r.output,
         outcome: r.outcome,
+        workType: r.work_type,
       }));
     },
 

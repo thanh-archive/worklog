@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analysis loading A - Checklist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#fff;-webkit-font-smoothing:antialiased}
+button:focus-visible,a:focus-visible{outline:2px solid #0071e3;outline-offset:2px}
+.wl-ar{transition:background .15s ease}.wl-ar:hover:not(:disabled){background:#f2f2f4!important}
+.wl-ar:disabled{opacity:.3;cursor:default!important}
+.wl-an{transition:background .15s ease}.wl-an:hover{background:#000!important}
+.wl-bar{transition:height .35s cubic-bezier(.2,.8,.2,1)}
+.wl-sl{transition:stroke-dasharray .4s ease,stroke-dashoffset .4s ease}
+@keyframes wl-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes wl-open{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.wl-open{animation:wl-open .38s cubic-bezier(.2,.8,.2,1) both;transform-origin:top left}
+@keyframes wl-sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.wl-sk{background:linear-gradient(90deg,#ececf0 0%,#f7f7f9 50%,#ececf0 100%);background-size:200% 100%;animation:wl-sh 1.2s linear infinite}
+@keyframes wl-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wl-up{opacity:0;animation:wl-up .42s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes wl-spin{to{transform:rotate(360deg)}}
+.wl-spin{animation:wl-spin .9s linear infinite}
+.wl-in{animation:wl-in .3s ease both}
+@media (prefers-reduced-motion:reduce){.wl-bar,.wl-sl{transition:none}.wl-in,.wl-open,.wl-sk,.wl-spin{animation:none}.wl-up{animation:none;opacity:1}}
+@keyframes wl-up2{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wl-up2{animation:wl-up2 .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wl-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.wl-caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#1d1d1f;animation:wl-blink 1s step-end infinite}
+@keyframes wl-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.5}}
+.wl-pulse{animation:wl-pulse 1s ease-in-out infinite}
+.wl-fill{transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.wl-step{transition:color .2s ease}
+@media (prefers-reduced-motion:reduce){.wl-up2,.wl-caret,.wl-pulse{animation:none}.wl-fill{transition:none}}
+</style>
+</helmet>
+<div style="width:1280px;min-height:1500px;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1d1d1f;background:#fff">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 40px;border-bottom:1px solid rgba(0,0,0,.06)">
+    <div style="font-weight:600;font-size:15px;letter-spacing:-.01em;width:220px">Worklog</div>
+    <nav aria-label="Main" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:9px"><a href="Home-v2.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Home</a><a href="Track-Goal.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Track</a><a href="Log.dc.html" style="padding:6px 16px;border-radius:7px;font-size:13px;color:#5c5c61;text-decoration:none">Log</a><a href="Charts-Time.dc.html" aria-current="page" style="padding:6px 16px;border-radius:7px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08);font-size:13px;font-weight:500;color:#1d1d1f;text-decoration:none">Charts</a></nav>
+    <div style="width:220px;display:flex;justify-content:flex-end"><a href="Settings.dc.html" aria-label="Settings" style="width:30px;height:30px;border-radius:999px;background:#f2f2f4;color:#1d1d1f;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;text-decoration:none">T</a></div>
+  </div>
+  <div style="flex:1;display:flex;justify-content:center;padding:32px 0 56px">
+    <div style="width:880px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,.08)">
+        <nav aria-label="Charts" style="display:flex;gap:24px">
+          <a href="Charts-Time.dc.html" aria-current="page" style="padding:10px 0;margin-bottom:-1px;font-size:15px;text-decoration:none;color:#1d1d1f;font-weight:600;border-bottom:2px solid #1d1d1f">Time</a>
+          <a href="Charts-Projects.dc.html"  style="padding:10px 0;margin-bottom:-1px;font-size:15px;text-decoration:none;color:#6e6e73;font-weight:400;border-bottom:2px solid transparent">Projects</a>
+        </nav>
+        <div role="group" aria-label="Period" style="display:flex;gap:2px;padding:2px;background:#f2f2f4;border-radius:8px">
+          <sc-for list="{{ periods }}" as="q" hint-placeholder-count="4">
+            <button type="button" onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="min-width:40px;padding:5px 10px;border:0;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;background:{{ q.bg }};color:{{ q.fg }};font-weight:{{ q.fw }};box-shadow:{{ q.sh }}">{{ q.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <div style="display:flex;gap:2px;margin-left:-10px">
+          <button type="button" class="wl-ar" onClick="{{ older }}" disabled="{{ atOld }}" aria-label="Earlier" style="width:32px;height:32px;border:0;border-radius:999px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#45454a"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2.5L4.5 7 9 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+          <button type="button" class="wl-ar" onClick="{{ newer }}" disabled="{{ atNew }}" aria-label="Later" style="width:32px;height:32px;border:0;border-radius:999px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#45454a"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+        </div>
+        <h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.02em">{{ label }}</h1>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;padding:4px 0">
+        <sc-for list="{{ metrics }}" as="m" hint-placeholder-count="2">
+          <div style="padding-right:24px;border-left:{{ m.bl }};padding-left:{{ m.pl }}px">
+            <div style="font-size:13px;color:#6e6e73">{{ m.k }}</div>
+            <div style="font-size:40px;font-weight:300;letter-spacing:-.03em;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums">{{ m.v }}</div>
+            <div style="font-size:13px;margin-top:6px"><span style="font-weight:600;color:{{ m.col }}">{{ m.chg }}</span> <span style="color:#45454a">{{ m.sub }}</span></div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding:24px 26px 18px;border-radius:16px;box-shadow:0 0 0 1px rgba(0,0,0,.07);display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <h2 style="margin:0;font-size:15px;font-weight:600">{{ chartTitle }}</h2>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#45454a"><span aria-hidden="true" style="width:18px;border-top:1.5px dashed #8e8e93"></span>{{ avgLabel }}</div>
+        </div>
+        <div style="position:relative;height:200px;display:flex;align-items:flex-end;gap:{{ gap }}px;border-bottom:1px solid rgba(0,0,0,.1);margin-top:8px">
+          <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:{{ avgY }}px;border-top:1.5px dashed #8e8e93;z-index:1"></div>
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="7">
+            <div title="{{ b.title }}" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px">
+              <span style="font-size:12px;font-weight:500;color:#45454a;font-variant-numeric:tabular-nums">{{ b.vl }}</span>
+              <div class="wl-bar" style="width:100%;border-radius:{{ rad }}px {{ rad }}px 0 0;background:oklch(0.66 0.13 150);height:{{ b.h }}px"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:{{ gap }}px;margin-top:-4px">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="7"><div style="flex:1;font-size:12px;color:#6e6e73;text-align:{{ lalign }};white-space:nowrap;height:15px">{{ b.lab }}</div></sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{ idle }}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="wl-an" onClick="{{ analyze }}" aria-controls="wl-ins" aria-expanded="false" style="align-self:flex-start;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border:0;border-radius:999px;background:#1d1d1f;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z" fill="currentColor"></path><path d="M15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor"></path></svg>{{ anLabel }}</button>
+      </sc-if>
+      <sc-if value="{{ shown }}" hint-placeholder-val="{{ true }}">
+        <section id="wl-ins" aria-label="{{ anTitle }}" aria-busy="{{ busyStr }}" class="wl-open" style="padding:24px 28px 22px;border-radius:16px;background:#fbfbfd;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.04);display:flex;flex-direction:column;gap:18px">
+            <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:14px">
+                <div role="status" style="font-size:13px;font-weight:500;color:#45454a">{{ runLabel }}</div>
+                <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column">
+                  <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+                    <li style="display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:{{ s.bt }}">
+                      <span style="display:flex;align-items:center;justify-content:center;width:14px;height:14px">
+                        <sc-if value="{{ s.isDone }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="oklch(0.5 0.13 150)"></circle><path d="M6 10.2l2.7 2.7L14.2 7.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+                        <sc-if value="{{ s.isActive }}" hint-placeholder-val="{{ false }}"><svg class="wl-spin" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="#d2d2d7" stroke-width="2"></circle><path d="M10 2.5a7.5 7.5 0 0 1 7.5 7.5" fill="none" stroke="#1d1d1f" stroke-width="2" stroke-linecap="round"></path></svg></sc-if>
+                        <sc-if value="{{ s.isPending }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c7c7cc"></span></sc-if>
+                      </span>
+                      <span class="wl-step" style="font-size:15px;color:{{ s.col }};font-weight:{{ s.fw }}">{{ s.n }}</span>
+                      <span style="font-size:13px;color:#6e6e73;font-variant-numeric:tabular-nums">{{ s.det }}</span>
+                    </li>
+                  </sc-for>
+                </ol>
+              </div>
+            </sc-if>
+            <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:center;justify-content:space-between;min-height:24px">
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#45454a"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true" style="color:oklch(0.5 0.13 150)"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z" fill="currentColor"></path><path d="M15.5 13l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor"></path></svg><span>{{ doneLabel }}</span></div>
+                <button type="button" onClick="{{ hide }}" aria-controls="wl-ins" aria-expanded="true" style="padding:4px 0;border:0;background:transparent;font:inherit;font-size:13px;color:#0066cc;cursor:pointer">Hide</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:18px">
+                <sc-for list="{{ parts }}" as="p" hint-placeholder-count="7">
+                  <sc-if value="{{ p.isHead }}" hint-placeholder-val="{{ true }}">
+                    <div class="{{ p.cls }}" style="animation-delay:{{ p.delay }}ms">
+                      <sc-if value="{{ p.sk }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" class="wl-sk" style="height:20px;width:70%;border-radius:6px;margin:3px 0"></div></sc-if>
+                      <sc-if value="{{ p.on }}" hint-placeholder-val="{{ true }}"><p style="margin:0;font-size:20px;font-weight:600;letter-spacing:-.015em;line-height:1.3">{{ p.body }}<sc-if value="{{ p.caretB }}" hint-placeholder-val="{{ false }}"><span class="wl-caret" aria-hidden="true"></span></sc-if></p></sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ p.isText }}" hint-placeholder-val="{{ false }}">
+                    <div class="{{ p.cls }}" style="display:flex;flex-direction:column;gap:6px;animation-delay:{{ p.delay }}ms">
+                      <sc-if value="{{ p.hasLabel }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;font-weight:500;color:#6e6e73;margin-bottom:2px">{{ p.label }}</div></sc-if>
+                      <sc-if value="{{ p.sk }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display:flex;flex-direction:column;gap:9px;padding:4px 0"><sc-if value="{{ p.hasTitle }}" hint-placeholder-val="{{ false }}"><div class="wl-sk" style="height:14px;width:38%;border-radius:6px"></div></sc-if><div class="wl-sk" style="height:12px;width:96%;border-radius:6px"></div><div class="wl-sk" style="height:12px;width:{{ p.skw }}%;border-radius:6px"></div></div></sc-if>
+                      <sc-if value="{{ p.on }}" hint-placeholder-val="{{ true }}">
+                        <sc-if value="{{ p.hasTitle }}" hint-placeholder-val="{{ false }}"><div style="font-size:15px;font-weight:600;line-height:1.4">{{ p.title }}<sc-if value="{{ p.caretT }}" hint-placeholder-val="{{ false }}"><span class="wl-caret" aria-hidden="true"></span></sc-if></div></sc-if>
+                        <div style="font-size:15px;line-height:1.55;color:{{ p.col }}">{{ p.body }}<sc-if value="{{ p.caretB }}" hint-placeholder-val="{{ false }}"><span class="wl-caret" aria-hidden="true"></span></sc-if></div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ p.isTry }}" hint-placeholder-val="{{ false }}">
+                    <div class="{{ p.cls }}" style="display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin:0 -16px;border-radius:12px;background:oklch(0.965 0.03 150);animation-delay:{{ p.delay }}ms">
+                      <div style="font-size:13px;font-weight:600;color:oklch(0.38 0.1 150)">One thing to try</div>
+                      <sc-if value="{{ p.sk }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display:flex;flex-direction:column;gap:9px;padding:4px 0"><div class="wl-sk" style="height:12px;width:94%;border-radius:6px"></div><div class="wl-sk" style="height:12px;width:58%;border-radius:6px"></div></div></sc-if>
+                      <sc-if value="{{ p.on }}" hint-placeholder-val="{{ true }}"><div style="font-size:15px;line-height:1.55">{{ p.body }}<sc-if value="{{ p.caretB }}" hint-placeholder-val="{{ false }}"><span class="wl-caret" aria-hidden="true"></span></sc-if></div></sc-if>
+                    </div>
+                  </sc-if>
+                </sc-for>
+                <sc-if value="{{ done }}" hint-placeholder-val="{{ true }}">
+                  <div class="wl-up2" style="font-size:12px;color:#6e6e73;animation-delay:{{ footDelay }}ms">{{ footTxt }} <a href="#" style="color:#0066cc;text-decoration:none">Open in Claude</a> to ask follow-ups.</div>
+                </sc-if>
+              </div>
+            </sc-if>
+        </section>
+      </sc-if>    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  state = { P: 'W', k: 0, phase: 'idle', t: 0 };
+  renderVals() {
+    const st = this.state; const P = st.P, k = st.k, mt = 'h'; const D = this.data();
+    const per = this.period(P, k); const c = per.cur, p = per.prev; const pw = this.prevWord(P);
+    const G = 'oklch(0.45 0.12 150)';
+    const hc = this.chg(c.h, p && p.h), sc = this.chg(c.s, p && p.s);
+    const short = { W: 'last week', M: 'last month', '6M': 'the 6 months before', Y: 'last year' }[P];
+    const sub = (prevV, fmt) => p ? (per.partial ? 'from ' + fmt(prevV) + ' at this point ' + short : 'from ' + fmt(prevV) + ' ' + short) : 'no earlier data';
+    const metrics = [
+      { k: 'Hours', v: this.fh(c.h), chg: p ? hc.txt : '', col: hc.up === true ? G : '#1d1d1f', sub: sub(p && p.h, x => this.fh(x)), bl: 'none', pl: 0 },
+      { k: 'Sessions', v: String(c.s), chg: p ? sc.txt : '', col: sc.up === true ? G : '#1d1d1f', sub: sub(p && p.s, x => String(x)), bl: '1px solid rgba(0,0,0,.08)', pl: 32 }
+    ];
+    const vals = per.bars.map(b => b.x == null ? null : (mt === 'h' ? b.x.h : b.x.s));
+    const real = vals.filter(v => v != null);
+    const max = Math.max(...real, 0.1); const H = 190;
+    const avg = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0;
+    let bi = 0; vals.forEach((v, i) => { if (v != null && v > (vals[bi] || 0)) bi = i; });
+    const showV = per.bars.length <= 12;
+    const bars = per.bars.map((b, i) => { const v = vals[i]; return { lab: b.lab, vl: showV && v != null && v > 0 ? this.fh(v) : '', title: b.full + (v == null ? ', not yet' : ', ' + this.fh(v)), h: v == null || v <= 0 ? 0 : Math.max(3, Math.round(v / max * (showV ? 170 : 190))) }; });
+    const n = bars.length; const gap = n > 20 ? 4 : n > 10 ? 8 : 14;
+    const avgY = Math.round(avg / max * (showV ? 170 : 190));
+    const avgTxt = mt === 'h' ? this.fh(avg) : (Math.round(avg * 10) / 10) + '';
+    const TOD = ['Mornings', 'Afternoons', 'Evenings', 'Late nights'];
+    let ti = 0; c.t.forEach((v, i) => { if (v > c.t[ti]) ti = i; });
+    const ord = c.p.map((v, i) => [v, i]).sort((x, y) => y[0] - x[0]);
+    const share = v => c.h > 0 ? Math.round(v / c.h * 100) : 0;
+    const big = per.bars[bi]; const bigV = big && big.x ? big.x.h : 0;
+    const bigTxt = per.unit === 'day' ? (P === 'W' ? big.full + 'day' : big.full) : big.full;
+    const dayName = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+    const bigName = P === 'W' ? dayName[big.full] : big.full;
+    const am = x => { const m = Math.round(x.h * 60 / Math.max(1, x.s)); return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm'; };
+    const W = per.word, hp = hc.pct || 0, sp = sc.pct || 0;
+    let headline;
+    if (!p) headline = 'Your first ' + W + ' on record: ' + this.fh(c.h) + ' over ' + c.s + ' sessions.';
+    else if (hp >= 10 && sp >= 10) headline = 'A stronger ' + W + ': more hours and more sessions.';
+    else if (Math.abs(hp) < 10 && sp >= 10) headline = 'A steady ' + W + ' in hours, spread over more, shorter sessions.';
+    else if (hp <= -10) headline = 'A lighter ' + W + ' than the one before.';
+    else headline = 'A steady ' + W + ', close to the one before.';
+    const zeroDays = P === 'W' ? per.bars.filter(b => b.x && b.x.h === 0).map(b => dayName[b.full]) : [];
+    const whenExtra = zeroDays.length ? ' ' + zeroDays.join(' and ') + (zeroDays.length > 1 ? ' had' : ' had') + ' no sessions.' : '';
+    const insights = [
+      { k: per.partial ? 'So far, vs the ' + pw : 'Compared to the ' + pw, v: this.fh(c.h) + ' across ' + c.s + ' sessions' + (p && p.h > 0 ? ', ' + (hp >= 0 ? 'up ' : 'down ') + Math.abs(hp) + '% from ' + this.fh(p.h) + '. Your average session went from ' + am(p) + ' to ' + am(c) + '.' : '.') },
+      { k: 'When you worked', v: TOD[ti] + ' were your strongest: ' + this.fh(c.t[ti]) + ' (' + share(c.t[ti]) + '%). ' + bigName + ' was your biggest ' + per.unit + ', with ' + this.fh(bigV) + '.' + whenExtra },
+      { k: 'What you worked on', v: D.PROJ[ord[0][1]] + ' took the most time: ' + this.fh(ord[0][0]) + ' (' + share(ord[0][0]) + '%). Then ' + D.PROJ[ord[1][1]] + ', ' + this.fh(ord[1][0]) + '.' }
+    ].map((x, i) => Object.assign(x, { delay: 140 + i * 110 }));
+    const least = ord[ord.length - 1];
+    const wk = zeroDays.filter(d => !/Saturday|Sunday/.test(d));
+    const tryTxt = wk.length ? wk[0] + ' had no sessions, and ' + TOD[ti].toLowerCase() + ' are your strongest time. Try one 45-minute session on ' + wk[0] + ' ' + (ti === 0 ? 'morning' : ti === 1 ? 'afternoon' : 'evening') + '.' : D.PROJ[least[1]] + ' got only ' + this.fh(least[0]) + '. If it still matters, give it one session early next ' + (P === 'W' ? 'week' : 'period') + '. If not, finish it with the check.';
+    return Object.assign({
+      periods: this.segP(P), label: per.label, metrics, chartTitle: 'Hours per ' + per.unit,
+      bars, gap, rad: n > 20 ? 3 : 6, lalign: n > 20 ? 'left' : 'center', avgY, avgLabel: 'Average ' + avgTxt + ' a ' + per.unit,
+      anLabel: this.anLabel(per), anTitle: this.anTitle(per), insights, headline, tryTxt, tryDelay: 140 + 3 * 110, footDelay: 140 + 4 * 110, footTxt: 'Written by Claude from ' + c.s + ' sessions.'
+    }, this.nav(P, k), this.prog(per, c.s));
+  }
+  segP(P) {
+    return ['W', 'M', '6M', 'Y'].map(x => { const on = P === x; return { label: x, on: on ? 'true' : 'false', bg: on ? '#fff' : 'transparent', fg: on ? '#1d1d1f' : '#5c5c61', fw: on ? 500 : 400, sh: on ? '0 1px 2px rgba(0,0,0,.08)' : 'none', pick: () => this.setState({ P: x, k: 0, phase: 'idle' }) }; });
+  }
+  nav(P, k) {
+    return { atOld: k >= this.maxK(P), atNew: k <= 0, older: () => this.setState(s => ({ k: Math.min(this.maxK(s.P), s.k + 1), phase: 'idle' })), newer: () => this.setState(s => ({ k: Math.max(0, s.k - 1), phase: 'idle' })) };
+  }
+  prevWord(P) { return { W: 'previous week', M: 'previous month', '6M': 'previous 6 months', Y: 'previous year' }[P]; }
+  anLabel(per) { return per.word === '6 months' ? 'Analyze these 6 months' : 'Analyze this ' + per.word; }
+  phaseVals(per, nSess) {
+    const ph = this.state.phase;
+    return {
+      idle: ph === 'idle', shown: ph !== 'idle', busy: ph === 'busy', done: ph === 'done', busyStr: ph === 'busy' ? 'true' : 'false',
+      panelLabel: ph === 'busy' ? 'Reading ' + nSess + ' sessions from ' + per.label + '...' : 'Analysis of ' + per.label,
+      analyze: () => { this.setState({ phase: 'busy' }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ phase: 'done' }), 1600); },
+      hide: () => { clearTimeout(this._t); this.setState({ phase: 'idle' }); }
+    };
+  }
+  anTitle(per) { return { week: 'Your week', month: 'Your month', '6 months': 'Your 6 months', year: 'Your year' }[per.word] + ', analyzed'; }
+
+  componentDidMount() { this._auto = setTimeout(() => this.start(), 700); }
+  componentWillUnmount() { clearTimeout(this._auto); clearInterval(this._iv); }
+  rm() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  start() {
+    clearInterval(this._iv); this._t0 = Date.now();
+    this.setState({ phase: 'busy', t: 0 });
+    this._iv = setInterval(() => {
+      const t = Date.now() - this._t0;
+      if (t >= this.plan().END) { clearInterval(this._iv); this.setState({ phase: 'done', t }); }
+      else this.setState({ t });
+    }, 60);
+  }
+  stop() { clearTimeout(this._auto); clearInterval(this._iv); }
+  plan() {
+    if (this._plan) return this._plan;
+    const raw = [
+      { kind: 'head', body: 'About the same hours as last week, but cut into smaller pieces, and the small pieces rarely got finished.' },
+      { kind: 'text', body: 'Tuesday to Thursday was a strong run, with more than 11 hours across three days. Then you stopped. Friday stayed empty, even though your calendar was clear.' },
+      { kind: 'text', label: 'What you made', body: 'Most of your time went to Thesis Chapter 3: you drafted the 3.2 intro and half of 3.3. The Rust runtime passed its first tests. Japanese prep was review only, with no new chapter done.' },
+      { kind: 'text', label: 'Patterns', title: 'Mornings are when you finish things.', body: 'Over the last two months, most of your morning sessions ended with the goal done. Sessions that start right after class finish about half as often.' },
+      { kind: 'text', title: 'A big day buys you a quiet one.', body: 'After a day of three hours or more, you usually do much less the next day. This week, the long Thursday came right before an empty Friday.' },
+      { kind: 'text', title: 'Free time on your calendar goes unused.', body: 'You had about 30 free hours this week and worked in less than a third of them. Most sessions were squeezed in around class instead.' },
+      { kind: 'try', body: 'Next week, Thursday from 9 to 11:30 is free. Use it for one long Thesis drafting session, and keep the short gaps between classes for Japanese review.' }
+    ];
+    let w = 0;
+    const parts = raw.map(r => { const tw = r.title ? r.title.split(' ') : []; const bw = r.body.split(' '); const p = Object.assign({}, r, { tw, bw, s: w, len: tw.length + bw.length }); w += p.len; return p; });
+    const S = 3600, WPS = 28;
+    this._plan = { parts, total: w, S, WPS, END: S + Math.ceil(w / WPS * 1000) + 150,
+      steps: [
+        { n: 'Gathering your sessions', short: 'Sessions', a: 0, b: 450, det: '17 this week, 112 in 8 weeks' },
+        { n: 'Reading your calendar', short: 'Calendar', a: 450, b: 2100, det: '46 events, 31 free hours' },
+        { n: 'Looking for patterns', short: 'Patterns', a: 2100, b: 2700, det: 'Rhythm, timing, calendar, output' },
+        { n: 'Writing your review', short: 'Writing', a: 2700, b: null, det: '' }
+      ] };
+    return this._plan;
+  }
+  prog(per, nSess) {
+    const st = this.state, ph = st.phase, t = st.t || 0, V = 'A';
+    if (ph === 'idle') this.stop();
+    const L = this.plan(), done = ph === 'done', busy = ph === 'busy', rm = this.rm();
+    const words = done ? L.total : Math.max(0, Math.floor((t - L.S) * L.WPS / 1000));
+    let partsDone = 0, activeIdx = -1;
+    const parts = L.parts.map((p, i) => {
+      let shown = Math.min(Math.max(words - p.s, 0), p.len);
+      if (rm && !done) shown = words >= p.s + p.len ? p.len : 0;
+      const complete = shown >= p.len; if (complete) partsDone++;
+      const active = !done && shown > 0 && !complete; if (active) activeIdx = i;
+      const tS = Math.min(shown, p.tw.length), bS = Math.max(0, shown - p.tw.length);
+      const stream = V === 'C' && !done;
+      return {
+        isHead: p.kind === 'head', isText: p.kind === 'text', isTry: p.kind === 'try',
+        label: p.label || '', hasLabel: !!p.label, hasTitle: p.tw.length > 0,
+        title: stream ? p.tw.slice(0, tS).join(' ') : (p.title || ''),
+        body: stream ? p.bw.slice(0, bS).join(' ') : p.body,
+        on: stream ? shown > 0 : true, sk: stream ? shown === 0 : false, skw: 52 + (i * 13) % 30,
+        caretT: stream && active && bS === 0, caretB: stream && active && bS > 0,
+        col: p.title ? '#45454a' : '#1d1d1f',
+        cls: V === 'C' ? '' : 'wl-up2', delay: V === 'C' ? 0 : i * 90
+      };
+    });
+    const writing = t >= L.steps[3].a;
+    const steps = L.steps.map((s, i) => {
+      const isDone = done || (s.b != null && t >= s.b), isActive = !isDone && t >= s.a, isPending = !isDone && !isActive;
+      let det = isDone ? s.det : '';
+      if (i === 3) det = done ? '7 of 7 parts' : (isActive ? (words > 0 ? partsDone + ' of 7 parts written' : 'Starting') : '');
+      return { n: s.n, short: s.short, det, isDone, isActive, isPending, col: isPending ? '#8e8e93' : '#1d1d1f', fw: isActive ? 600 : 400, bt: i ? '1px solid rgba(0,0,0,.06)' : '0' };
+    });
+    const cur = steps.findIndex(s => s.isActive);
+    // B: the bar moves only when something real finishes: a step, or a word of the review
+    const W8 = [5, 13, 5, 77];
+    let pct = 0; steps.forEach((s, i) => { if (s.isDone) pct += W8[i]; });
+    if (!done && writing) pct += 77 * Math.min(1, words / L.total);
+    pct = Math.round(pct);
+    const leftMs = words > 0 ? (L.total - words) / L.WPS * 1000 : 12000 - t;
+    const leftTxt = done ? '' : leftMs < 1500 ? 'almost done' : 'about ' + Math.round(leftMs / 1000) + 's left';
+    const stageTxt = cur === 3 ? (words > 0 ? 'Writing your review, part ' + Math.min(7, partsDone + 1) + ' of 7' : 'Writing your review') : cur >= 0 ? steps[cur].n : 'Done';
+    const found = []; if (steps[0].isDone) found.push('17 sessions this week, 112 in 8 weeks'); if (steps[1].isDone) found.push('46 calendar events'); if (steps[1].isDone) found.push('31 free hours');
+    const cStage = cur === 3 ? (words > 0 ? 'Writing your review' : 'Starting to write') : cur >= 0 ? steps[cur].n + (cur === 0 ? '' : cur === 1 ? ', 17 sessions found' : ', 46 events found') : '';
+    return {
+      idle: ph === 'idle', shown: ph !== 'idle', busy, done, busyStr: busy ? 'true' : 'false',
+      runLabel: 'Analyzing ' + per.label, doneLabel: 'Your week, ' + per.label,
+      steps, parts, pct, leftTxt, stageTxt: V === 'C' ? cStage : stageTxt,
+      foundTxt: found.length ? 'Found ' + found.join(', ') : 'Looking through your data',
+      countTxt: words > 0 ? partsDone + ' of 7' : '',
+      footDelay: V === 'C' ? 0 : 7 * 90, footTxt: 'Written by Claude from ' + nSess + ' sessions this week and 112 over the last 8 weeks, plus your calendar.',
+      analyze: () => this.start(),
+      hide: () => { this.stop(); this.setState({ phase: 'idle', t: 0 }); }
+    };
+  }
+
+  data() {
+    if (this._d) return this._d;
+    const PROJ = ['Thesis - Chapter 3', 'Japanese N3 prep', 'Portfolio redesign', 'Rust async runtime', 'Explore'];
+    const PCOL = ['oklch(0.45 0.12 150)', 'oklch(0.62 0.14 150)', 'oklch(0.8 0.11 150)', 'oklch(0.68 0.09 205)', 'oklch(0.86 0.05 205)'];
+    let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const start = new Date(2025, 0, 1), end = new Date(2026, 11, 13);
+    const total = Math.round((end - start) / 864e5);
+    const days = [];
+    for (let i = 0; i <= total; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const prog = i / total; const dow = (d.getDay() + 6) % 7;
+      const zero = rnd() < (0.38 - 0.18 * prog);
+      const h = zero ? 0 : Math.round((0.9 + 2.4 * prog) * (dow >= 5 ? 0.55 : 1) * (0.5 + rnd()) * 10) / 10;
+      const s = h > 0 ? Math.max(1, Math.round(h / (0.8 + 0.6 * rnd()))) : 0;
+      const pw = [0.7 + 1.6 * prog, 1.0, 1.3 - 0.7 * prog, 0.55, 0.4].map(v => v * (0.5 + rnd()));
+      const ps = pw.reduce((a, b) => a + b, 0);
+      const tw = [1.3, 1.0, 0.7, 0.2].map(v => v * (0.5 + rnd()));
+      const ts = tw.reduce((a, b) => a + b, 0);
+      days.push({ d, h, s, p: pw.map(v => v / ps * h), t: tw.map(v => v / ts * h) });
+    }
+    this._d = { days, start, end, PROJ, PCOL };
+    return this._d;
+  }
+  key(d) { return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
+  span(a, b) {
+    const D = this.data(); const out = [];
+    for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+      const i = Math.round((d - D.start) / 864e5);
+      out.push(i >= 0 && i < D.days.length ? D.days[i] : (d > D.end ? null : { d: new Date(d), h: 0, s: 0, p: [0,0,0,0,0], t: [0,0,0,0] }));
+    }
+    return out;
+  }
+  sum(list) {
+    const r = { h: 0, s: 0, p: [0,0,0,0,0], t: [0,0,0,0], n: 0 };
+    list.forEach(x => { if (!x) return; r.n++; r.h += x.h; r.s += x.s; x.p.forEach((v, k) => r.p[k] += v); x.t.forEach((v, k) => r.t[k] += v); });
+    return r;
+  }
+  fh(h) { return h >= 100 ? Math.round(h) + 'h' : (Math.round(h * 10) / 10).toFixed(1) + 'h'; }
+  period(P, k) {
+    const D = this.data(); const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const ML = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    let a, b, pa, pb, label, bars = [], word, unit;
+    if (P === 'W') {
+      b = new Date(D.end); b.setDate(b.getDate() - 7 * k); a = new Date(b); a.setDate(a.getDate() - 6);
+      pb = new Date(a); pb.setDate(pb.getDate() - 1); pa = new Date(pb); pa.setDate(pa.getDate() - 6);
+      label = a.getMonth() === b.getMonth() ? M[a.getMonth()] + ' ' + a.getDate() + ' - ' + b.getDate() + ', ' + b.getFullYear() : M[a.getMonth()] + ' ' + a.getDate() + ' - ' + M[b.getMonth()] + ' ' + b.getDate() + ', ' + b.getFullYear();
+      bars = this.span(a, b).map((x, i) => ({ lab: DN[i], full: DN[i], x }));
+      word = 'week'; unit = 'day';
+    } else if (P === 'M') {
+      const m = new Date(D.end.getFullYear(), D.end.getMonth() - k, 1);
+      a = m; b = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+      pa = new Date(m.getFullYear(), m.getMonth() - 1, 1); pb = new Date(m.getFullYear(), m.getMonth(), 0);
+      label = ML[m.getMonth()] + ' ' + m.getFullYear();
+      bars = this.span(a, b).map((x, i) => ({ lab: (i === 0 || (i + 1) % 5 === 0) ? String(i + 1) : '', full: M[m.getMonth()] + ' ' + (i + 1), x }));
+      word = 'month'; unit = 'day';
+    } else if (P === '6M') {
+      const mEnd = new Date(D.end.getFullYear(), D.end.getMonth() - 6 * k + 1, 0);
+      a = new Date(mEnd.getFullYear(), mEnd.getMonth() - 5, 1); b = mEnd;
+      pa = new Date(a.getFullYear(), a.getMonth() - 6, 1); pb = new Date(a.getFullYear(), a.getMonth(), 0);
+      label = M[a.getMonth()] + ' - ' + M[b.getMonth()] + ' ' + b.getFullYear();
+      let w = new Date(a); w.setDate(w.getDate() - ((w.getDay() + 6) % 7)); let lastM = -1;
+      while (w <= b) {
+        const we = new Date(w); we.setDate(we.getDate() + 6);
+        const list = this.span(w < a ? a : w, we > b ? b : we);
+        const has = list.some(Boolean);
+        const lm = (w < a ? a : w).getMonth();
+        bars.push({ lab: lm !== lastM ? M[lm] : '', full: 'Week of ' + M[w.getMonth()] + ' ' + w.getDate(), x: has ? this.sum(list) : null });
+        lastM = lm; w.setDate(w.getDate() + 7);
+      }
+      word = '6 months'; unit = 'week';
+    } else {
+      const y = D.end.getFullYear() - k;
+      a = new Date(y, 0, 1); b = new Date(y, 11, 31); pa = new Date(y - 1, 0, 1); pb = new Date(y - 1, 11, 31);
+      label = String(y);
+      for (let m = 0; m < 12; m++) { const list = this.span(new Date(y, m, 1), new Date(y, m + 1, 0)); bars.push({ lab: M[m].slice(0, 1), full: ML[m], x: list.some(Boolean) ? this.sum(list) : null }); }
+      word = 'year'; unit = 'month';
+    }
+    const cur = this.sum(this.span(a, b));
+    const partial = b > D.end;
+    if (partial) { const el = Math.round((D.end - a) / 864e5); const t = new Date(pa); t.setDate(t.getDate() + el); if (t < pb) pb = t; }
+    const prevList = pa < D.start ? null : this.span(pa, pb);
+    const prev = prevList ? this.sum(prevList) : null;
+    return { label, bars, cur, prev, word, unit, a, b, partial };
+  }
+  maxK(P) { return P === 'W' ? 60 : P === 'M' ? 14 : P === '6M' ? 2 : 1; }
+  chg(c, p) {
+    if (p == null || p === 0) return { txt: 'no earlier data', up: null };
+    const pct = Math.round((c - p) / p * 100);
+    if (pct === 0) return { txt: 'same as before', up: null };
+    return { txt: (pct > 0 ? '↑ ' : '↓ ') + Math.abs(pct) + '%', up: pct > 0, pct };
+  }
+  spark(P, k, f) {
+    const vals = []; for (let j = k + 7; j >= k; j--) { if (j > this.maxK(P) + 1) { vals.push(null); continue; } vals.push(f(this.period(P, j).cur)); }
+    const v = vals.filter(x => x != null); const mx = Math.max(...v, 0.1), mn = Math.min(...v, 0);
+    return vals.map((x, i) => x == null ? null : (i * 120 / 7).toFixed(1) + ',' + (30 - (x - mn) / (mx - mn || 1) * 26).toFixed(1)).filter(Boolean).join(' ');
+  }
+
+}
+</script>
+</body>
+</html>

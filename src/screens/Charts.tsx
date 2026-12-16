@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { analyzePeriod, type PeriodAnalysis } from "../data";
@@ -302,8 +302,15 @@ type Analysis =
   | { key: string; phase: "error"; message: string };
 
 const ANALYZE: Record<PeriodKind, string> = { W: "Analyze this week", M: "Analyze this month", "6M": "Analyze these 6 months", Y: "Analyze this year" };
-const VERDICT = { better: "Better", worse: "Worse", steady: "Steady", mixed: "Mixed" } as const;
-const STAGGER = (i: number) => (i === 0 ? 0 : 140 + (i - 1) * 110); // ms, like the design
+const YOUR: Record<PeriodKind, string> = { W: "Your week", M: "Your month", "6M": "Your 6 months", Y: "Your year" };
+const THIS: Record<PeriodKind, string> = { W: "this week", M: "this month", "6M": "these 6 months", Y: "this year" };
+const STAGGER = (i: number) => i * 90; // ms, like the design
+
+// "Written by Claude from 12 sessions this week and 112 over the last 8 weeks, plus your calendar."
+function footer(kind: PeriodKind, r: PeriodAnalysis): string {
+  const n = (x: number) => `${x} ${x === 1 ? "session" : "sessions"}`;
+  return `Written by Claude from ${n(r.sessions)} ${THIS[kind]} and ${r.latelySessions} over the last 8 weeks${r.calendar ? ", plus your calendar" : ""}.`;
+}
 
 function Sparkle() {
   return (
@@ -324,20 +331,27 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
   const busy = state.phase === "busy";
   let status: string;
   if (state.phase === "busy") status = `Reading ${sessions} ${sessions === 1 ? "session" : "sessions"} from ${period.label}...`;
-  else if (state.phase === "done") status = `Analysis of ${state.result.label}`;
+  else if (state.phase === "done") status = `${YOUR[period.kind]}, ${state.result.label}`;
   else status = /^Couldn.t write the analysis/.test(state.message) || /analyses in the last day/.test(state.message) ? state.message : `Couldn’t write the analysis. ${state.message}`;
 
-  // The done state's blocks, top to bottom; null ones are left out.
-  const blocks: { label: string; text: string; tip?: boolean }[] = [];
+  // The done state's parts, top to bottom (empty ones left out), each
+  // fading up 90 ms after the one before, like the design.
+  const parts: { key: string; node: ReactNode }[] = [];
   if (state.phase === "done") {
     const r = state.result;
-    if (r.versus_last) blocks.push({ label: `Compared to ${LAST[period.kind]}${r.verdict ? ` · ${VERDICT[r.verdict]}` : ""}`, text: r.versus_last });
-    if (r.where_time_went) blocks.push({ label: "Where your time went", text: r.where_time_went });
-    if (r.best_conditions) blocks.push({ label: "When you do your best work", text: r.best_conditions });
-    if (r.leak) blocks.push({ label: "What’s costing you", text: r.leak });
-    blocks.push({ label: "One thing to try", text: r.try, tip: true });
+    parts.push({ key: "head", node: <p className="wl-analysis-headline">{r.headline}</p> });
+    if (r.summary) parts.push({ key: "summary", node: <div className="wl-analysis-text">{r.summary}</div> });
+    if (r.made) parts.push({ key: "made", node: <><div className="wl-analysis-label">What you made</div><div className="wl-analysis-text">{r.made}</div></> });
+    r.patterns.forEach((p, i) => parts.push({
+      key: `pattern${i}`,
+      node: <>
+        {i === 0 && <div className="wl-analysis-label">Patterns</div>}
+        <div className="wl-analysis-title">{p.title}</div>
+        <div className="wl-analysis-text is-secondary">{p.body}</div>
+      </>,
+    }));
+    parts.push({ key: "try", node: <><div className="wl-analysis-try-label">One thing to try</div><div className="wl-analysis-text">{r.try}</div></> });
   }
-
   return (
     <section id="wl-analysis" className="wl-analysis" aria-label="Analysis" aria-busy={busy}>
       <div className="wl-analysis-head">
@@ -369,15 +383,13 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
 
       {state.phase === "done" && (
         <div className="wl-analysis-body">
-          <p className="wl-analysis-up wl-analysis-headline">{state.result.headline}</p>
-          {blocks.map((b, i) => (
-            <div key={b.label} className={`wl-analysis-up wl-analysis-row${b.tip ? " is-try" : ""}`} style={{ animationDelay: `${STAGGER(i + 1)}ms` }}>
-              <div className="wl-analysis-label">{b.label}</div>
-              <div className="wl-analysis-text">{b.text}</div>
+          {parts.map((p, i) => (
+            <div key={p.key} className={`wl-analysis-up wl-analysis-part${p.key === "try" ? " is-try" : ""}`} style={{ animationDelay: `${STAGGER(i)}ms` }}>
+              {p.node}
             </div>
           ))}
-          <div className="wl-analysis-up wl-analysis-foot" style={{ animationDelay: `${STAGGER(blocks.length + 1)}ms` }}>
-            Written by Claude from {state.result.sessions} {state.result.sessions === 1 ? "session" : "sessions"} over {state.result.span}.
+          <div className="wl-analysis-up wl-analysis-foot" style={{ animationDelay: `${STAGGER(parts.length)}ms` }}>
+            {footer(period.kind, state.result)}
           </div>
         </div>
       )}
@@ -389,15 +401,18 @@ function AnalysisPanel({ state, period, sessions, onHide, onRetry }: {
 // moment, to show the flow.
 function demoAnalysis(period: Period, sessions: number): Promise<PeriodAnalysis> {
   return new Promise((resolve) => setTimeout(() => resolve({
-    headline: "Your morning sessions hit their goal far more often than the rest.",
-    verdict: "mixed",
-    versus_last: "Hours went up 12% so far, but your hit rate fell from 71% to 58%. Likely because more sessions started after 5 PM.",
-    where_time_went: "Most of your time went to Thesis, mainly drafting chapters. Explore took a small, steady share.",
-    best_conditions: "Over 8 weeks, sessions that start before noon hit 78% of the time. Sessions of 60–90 minutes hit most often.",
-    leak: "Sessions started within 30 minutes of a class hit 40% of the time, against 70% otherwise.",
-    try: "Put your hardest Thesis session in Thursday’s 9:00–11:30 open block, before your first class.",
+    headline: "About the same hours as last week, but cut into smaller pieces, and the small pieces rarely got finished.",
+    summary: "Tuesday to Thursday was a strong run, with more than 11 hours across three days. Then you stopped. Friday stayed empty, even though your calendar was clear.",
+    made: "Most of your time went to Thesis Chapter 3: you drafted the 3.2 intro and half of 3.3. The Rust runtime passed its first tests. Japanese prep was review only, with no new chapter done.",
+    patterns: [
+      { title: "Mornings are when you finish things.", body: "Over the last two months, most of your morning sessions ended with the goal done. Sessions that start right after class finish about half as often." },
+      { title: "A big day buys you a quiet one.", body: "After a day of three hours or more, you usually do much less the next day. This week, the long Thursday came right before an empty Friday." },
+      { title: "Free time on your calendar goes unused.", body: "You had about 30 free hours this week and worked in less than a third of them. Most sessions were squeezed in around class instead." },
+    ],
+    try: "Next week, Thursday from 9 to 11:30 is free. Use it for one long Thesis drafting session, and keep the short gaps between classes for Japanese review.",
     label: period.label,
-    sessions: Math.max(sessions, 112),
-    span: "8 weeks",
+    sessions,
+    latelySessions: 112,
+    calendar: true,
   }), 1600));
 }
