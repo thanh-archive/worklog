@@ -4,7 +4,7 @@ import { useStore } from "../useStore";
 import { AvatarLink } from "./AvatarLink";
 
 type Props = {
-  current: "home" | "track" | "log" | null; // which tab is highlighted (null = Settings)
+  current: "home" | "track" | "log" | "charts" | null; // which tab is highlighted (null = Settings)
   glass?: boolean; // see-through nav, for screens with color blobs
   border?: boolean; // thin line under the header
   right?: ReactNode; // right-hand slot
@@ -16,6 +16,7 @@ export function AppHeader({ current, glass = false, border = false, right }: Pro
     { id: "home", label: "Home", to: "/" },
     { id: "track", label: "Track", to: running ? "/track/running" : "/track" },
     { id: "log", label: "Log", to: "/log" },
+    { id: "charts", label: "Charts", to: "/charts" },
   ] as const;
 
   return (

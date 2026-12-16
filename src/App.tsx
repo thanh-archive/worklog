@@ -8,6 +8,7 @@ import { RequireSignIn } from "./components/RequireSignIn";
 import { Finish } from "./screens/Finish";
 import { Home } from "./screens/Home";
 import { Log } from "./screens/Log";
+import { Charts } from "./screens/Charts";
 import { Privacy } from "./screens/Privacy";
 import { Recap } from "./screens/Recap";
 import { Saved } from "./screens/Saved";
@@ -41,6 +42,7 @@ export default function App() {
                 <Route path="/recap/:id" element={<Recap />} />
                 <Route path="/surprise" element={<Surprise />} />
                 <Route path="/log" element={<Log />} />
+                <Route path="/charts" element={<Charts />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>
 

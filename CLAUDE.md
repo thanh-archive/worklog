@@ -109,6 +109,12 @@ The user is learning. Explain each command in one plain line before running it.
   `DesktopOnly` (App.tsx) shows `BestOnDesktop` instead of the routes,
   except /privacy; "Continue anyway" lasts for the tab. The store sits
   above it, so a running session and its heartbeat carry on.
+- Charts (`/charts`, design/charts/): Time and Projects tabs, periods
+  W / M / 6M / Y like Apple Health. Tab, period and steps back live in the
+  address (`?view=projects&period=M&back=1`). All period math (boundaries,
+  bars, "at this point last month" comparisons) is in `src/lib/periods.ts`
+  (pure, tested). ‹ stops at the period holding `users.created_at`
+  (`account.createdAt`). The Analyze button isn't built yet.
 - Time fields: `toLocalInput` / `fromLocalInput` in stats.ts use the
   user's time zone, never the browser's.
 

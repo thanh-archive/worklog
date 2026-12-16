@@ -100,6 +100,19 @@ export function dayKey(ms: number): string {
   return `${w.y}-${w.m}-${w.d}`;
 }
 
+// The calendar date `ms` falls on in the user's zone: month 1–12,
+// weekday 0 = Sunday.
+export function dateParts(ms: number): { y: number; m: number; d: number; weekday: number } {
+  const w = wall(ms);
+  return { y: w.y, m: w.m, d: w.d, weekday: w.weekday };
+}
+
+// Midnight of y-m-d in the user's zone (month 1–12). Months and days may
+// overflow (month 13 = next January, day 0 = last day of the month before).
+export function startOfDate(y: number, m: number, d: number): number {
+  return zonedMidnight(y, m, d);
+}
+
 // Day of the month (1–31) in the user's zone.
 export function dayOfMonth(ms: number): number {
   return wall(ms).d;

@@ -72,6 +72,18 @@
   --color-green-label: oklch(0.38 0.1 150);
   --color-green-label-strong: oklch(0.42 0.12 150);
 
+  /* Charts (design/charts) */
+  --color-chart-bar: oklch(0.66 0.13 150);
+  --color-chart-up: oklch(0.45 0.12 150);   /* "↑ 5%", "new" */
+  --color-chart-average: #8e8e93;           /* the dashed average line */
+  --color-chart-1: oklch(0.45 0.12 150);    /* ring slices, biggest project first */
+  --color-chart-2: oklch(0.62 0.14 150);
+  --color-chart-3: oklch(0.8 0.11 150);
+  --color-chart-4: oklch(0.68 0.09 205);
+  --color-chart-5: oklch(0.86 0.05 205);
+  --color-chart-other: #c7c7cc;             /* 6th project and after */
+  --shadow-card-chart: 0 0 0 1px rgba(0, 0, 0, 0.07);
+
   /* Outcome badges */
   --badge-hit-bg: oklch(0.94 0.05 150);
   --badge-hit-fg: oklch(0.36 0.1 150);
@@ -93,6 +105,7 @@
   --text-sm: 13px;
   --text-md: 15px;
   --text-lg: 20px;
+  --text-stat: 40px; /* Charts: Hours, Sessions and the ring's total */
   --text-hero: clamp(31px, 3.61vw, 52px); /* the line on the sign-in screen */
   --size-logo-signin: 24px; /* the logo next to "Worklog" on sign-in */
   --text-timer: clamp(120px, min(13.89vw, 23vh), 200px);
@@ -120,6 +133,8 @@
   --radius-nav-item: 7px;
   --radius-menu: 12px;       /* dropdown menus (Log's project filter) */
   --radius-menu-item: 8px;   /* a dropdown's button and its options */
+  --radius-segment-item: 6px; /* a segment inside a segmented pill (Charts' W / M / 6M / Y) */
+  --radius-card-chart: 16px; /* Charts' chart cards */
 
   /* Motion */
   /* How long each blob takes for one loop, blobs 1–4 in order. The only
