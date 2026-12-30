@@ -40,11 +40,11 @@ function SavedContent({ sessionId, onReplay }: { sessionId: string; onReplay: ()
       <AppHeader current="track" />
       <div className="wl-saved">
         <div className="wl-saved-left">
-          <div className="wl-in wl-saved-kicker">Session saved</div>
           <div className="wl-in wl-saved-project">{nameOf(session)}</div>
           <div className="wl-big-time">{formatClock(shown)}</div>
           <div className="wl-saved-today">
-            Today is now {formatHM(todayTotal)}
+            {/* Wording chosen after design/Saved.html, which still has the old text. */}
+            You’ve worked a total of {formatHM(todayTotal)} today
             {streak > 0 && ` · ${streak}-day streak`}
           </div>
           <div className="wl-saved-actions">

@@ -53,7 +53,7 @@ export function Main() {
       <div className="wl-split">
         <div className="wl-split-main wl-home-main">
           <h1 className="wl-h1 wl-home-date">{formatLongDate(now)}</h1>
-          <HeatCalendar sessions={sessions} now={now} weeks={CALENDAR_MAX_WEEKS} fit cell={24} gap={4} radius={6} showMonths showLegend />
+          <HeatCalendar sessions={sessions} now={now} weeks={CALENDAR_MAX_WEEKS} fit cell={24} gap={4} radius={6} showMonths />
           <div className="wl-home-stats">
             <div><div className="wl-label">Last 6 months</div><div className="wl-stat-value">{formatHours(stats.windowSeconds)}</div></div>
             <div><div className="wl-label">Current streak</div><div className="wl-stat-value">{streak} {streak === 1 ? "day" : "days"}</div></div>

@@ -1,7 +1,7 @@
 // Tests for SPEC.md §3 "Time and days" and "Streak".
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Session } from "../data";
-import { addDays, currentStreak, dayKey, secondsByDay, sessionSeconds, sessionsOnDay, setTimeZone, startOfDay } from "./stats";
+import { addDays, currentStreak, dayKey, formatHours, secondsByDay, sessionSeconds, sessionsOnDay, setTimeZone, startOfDay } from "./stats";
 
 const MIN = 60_000;
 
@@ -123,5 +123,14 @@ describe("days follow the user's time zone (SPEC.md: a day starts at midnight in
     const ny = dayKey(lateEvening);
     setTimeZone("Asia/Tokyo");
     expect(dayKey(lateEvening)).not.toBe(ny);
+  });
+});
+
+describe("showing hours", () => {
+  it("under an hour is shown in minutes, matching Saved's “12m today”", () => {
+    expect([0, 59, 60, 774, 3599].map(formatHours)).toEqual(["0h", "<1m", "1m", "12m", "59m"]);
+  });
+  it("an hour or more is shown in hours", () => {
+    expect([3600, 45_000, 486 * 3600].map(formatHours)).toEqual(["1h", "12.5h", "486h"]);
   });
 });

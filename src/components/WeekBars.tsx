@@ -14,7 +14,7 @@ type Props = {
 // This week's hours, Sunday→Saturday. Today is darker; days still to come are grey.
 export function WeekBars({ sessions, now, height, maxBar, showValues, muted }: Props) {
   const days = weekBars(sessions, now);
-  const most = Math.max(...days.map((d) => d.seconds), 1);
+  const most = Math.max(...days.map((d) => d.seconds), 3600); // at least 1 hour tall
   const style = { height, "--bar-gap": showValues ? "6px" : "8px", "--bar-zero": showValues ? "var(--color-bar-zero)" : undefined } as CSSProperties;
 
   return (

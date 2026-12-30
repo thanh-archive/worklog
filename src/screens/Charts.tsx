@@ -7,6 +7,7 @@ import {
   EXPLORE_KEY, PERIOD_KINDS, averageOf, barSeconds, comparisonWindow, getPeriod, maxOffset, percentChange, totalsBetween,
   type Period, type PeriodKind, type Totals,
 } from "../lib/periods";
+import { formatHours } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./charts.css";
 
@@ -123,8 +124,9 @@ export function Charts() {
   );
 }
 
-// 15.1h · 0.0h · 486h (one decimal below 100, like the designs)
+// 15.1h · 486h (one decimal below 100, like the designs), minutes under an hour: 12m
 function fh(seconds: number): string {
+  if (seconds > 0 && seconds < 3600) return formatHours(seconds);
   const h = seconds / 3600;
   return h >= 100 ? `${Math.round(h)}h` : `${h.toFixed(1)}h`;
 }
@@ -157,7 +159,7 @@ function TimeView({ period, current, previous, values }: {
   values: (number | null)[]; // seconds per bar, null = still to come
 }) {
   const real = values.filter((v): v is number => v !== null);
-  const max = Math.max(...real, 360); // at least 0.1h, so empty charts don't divide by 0
+  const max = Math.max(...real, 3600); // at least 1 hour tall, so 12 minutes doesn't fill the chart
   const showValues = period.bars.length <= 12;
   const plot = showValues ? 170 : 190; // px of the 200px chart the tallest bar uses (room for values on top)
   const average = averageOf(values);
@@ -272,11 +274,13 @@ function ProjectsView({ period, current, previous, nameOf }: {
           let change = "–";
           let up = false;
           if (previous) {
-            const d = Math.round((r.now - r.before) / 360) / 10; // hours, one decimal
-            if (r.before < 180 && r.now >= 180) [change, up] = ["new", true];
-            else if (d > 0) [change, up] = [`↑ ${fh(d * 3600)}`, true];
-            else if (d < 0) change = `↓ ${fh(-d * 3600)}`;
-            else change = "same";
+            const d = r.now - r.before;
+            // Too small to show: a minute, or 0.05h once hours are shown.
+            const same = Math.abs(d) < (Math.max(r.now, r.before) < 3600 ? 60 : 180);
+            if (r.before < 60 && r.now >= 60) [change, up] = ["new", true];
+            else if (same) change = "same";
+            else if (d > 0) [change, up] = [`↑ ${fh(d)}`, true];
+            else change = `↓ ${fh(-d)}`;
           }
           return (
             <div key={r.key} className="wl-charts-row">

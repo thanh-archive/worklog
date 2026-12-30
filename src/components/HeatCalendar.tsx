@@ -15,7 +15,6 @@ type Props = {
   gap: number;
   radius: number;
   showMonths?: boolean;
-  showLegend?: boolean;
   // Lets a screen style or decorate single squares (e.g. today's pop on Saved).
   renderCell?: (day: CalendarDay, level: number) => ReactNode;
   columnStyle?: (index: number) => CSSProperties;
@@ -23,7 +22,7 @@ type Props = {
 };
 
 // The activity calendar: one column per week, Sunday at the top.
-export function HeatCalendar({ sessions, now, weeks: maxWeeks, fit, cell, gap, radius, showMonths, showLegend, renderCell, columnStyle, cellClassName }: Props) {
+export function HeatCalendar({ sessions, now, weeks: maxWeeks, fit, cell, gap, radius, showMonths, renderCell, columnStyle, cellClassName }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const width = useElementWidth(ref);
   const fitting = fit && width > 0 ? Math.floor((width + gap) / (cell + gap)) : maxWeeks;
@@ -56,15 +55,6 @@ export function HeatCalendar({ sessions, now, weeks: maxWeeks, fit, cell, gap, r
           </div>
         ))}
       </div>
-      {showLegend && (
-        <div className="wl-cal-legend" aria-hidden="true">
-          <span style={{ marginRight: 4 }}>Less</span>
-          {[0, 1, 2, 3, 4].map((l) => (
-            <span key={l} className={`swatch wl-heat-${l}`} />
-          ))}
-          <span style={{ marginLeft: 4 }}>More</span>
-        </div>
-      )}
     </div>
   );
 }
