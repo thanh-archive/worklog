@@ -29,8 +29,8 @@ export function BestOnDesktop({ onComputer }: { onComputer: boolean }) {
       <div className="wl-page-content">
         <main className="wl-narrow">
           <div className="wl-signin-name">Worklog</div>
-          <h1 className="wl-narrow-line">{onComputer ? "Make this window wider to use Worklog." : "Worklog only works on a computer."}</h1>
-          {!onComputer && <p className="wl-narrow-sub">Open it on your laptop to track your sessions.</p>}
+          <h1 className="wl-narrow-line">{onComputer ? "Make this window wider to use Worklog." : "Worklog is designed for desktop."}</h1>
+          {!onComputer && <p className="wl-narrow-sub">Open Worklog on your computer when you’re ready to start a session.</p>}
           {!onComputer && <div className="wl-narrow-actions">
             <button type="button" className="wl-signin-google wl-narrow-copy" onClick={copy}>
               {copied === "yes" ? "Copied" : "Copy link"}
