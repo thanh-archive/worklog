@@ -1,5 +1,5 @@
 /* "Only on a computer" (no design file: built from the sign-in screen's pieces;
-   .wl-signin-name and .wl-signin-google come from signin.css) */
+   .wl-signin-google comes from signin.css) */
 @import "./signin.css";
 
 .wl-narrow {
