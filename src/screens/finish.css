@@ -5,11 +5,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(340px, 31.94vw, 460px);
   gap: clamp(32px, 3.89vw, 56px);
-  padding: 12px var(--space-page-x) 56px;
+  padding: 12px var(--space-page-x) var(--space-bottom); /* text ends where it does on Track and Saved */
   overflow-y: auto; /* short windows: scroll rather than overlap */
 }
 @media (max-height: 760px) {
-  .wl-finish-layout { padding-bottom: 24px; }
   .wl-finish-card { padding: 22px; gap: 16px; }
   .wl-output textarea { height: 96px; }
 }

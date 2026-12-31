@@ -68,7 +68,9 @@ The user is learning. Explain each command in one plain line before running it.
   Charts reaches sessions older than the account.
 - Wording the user chose after the designs (don't change it back): Saved has
   no "Session saved" and says "You’ve worked a total of 12m today"; First-Day
-  says "Get started"; the calendar has no Less/More legend. Time under an
+  says "Get started"; the calendar has no Less/More legend; the analysis has no
+  "Written by Claude from…" footer. The big text on Track, Finish and Saved
+  ends `--space-bottom` above the window's edge. Time under an
   hour shows as minutes; bar charts are at least 1 hour tall.
 
 ## Status

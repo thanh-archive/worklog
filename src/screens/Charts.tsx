@@ -311,14 +311,7 @@ type Analysis =
 
 const ANALYZE: Record<PeriodKind, string> = { W: "Analyze this week", M: "Analyze this month", "6M": "Analyze these 6 months", Y: "Analyze this year" };
 const YOUR: Record<PeriodKind, string> = { W: "Your week", M: "Your month", "6M": "Your 6 months", Y: "Your year" };
-const THIS: Record<PeriodKind, string> = { W: "this week", M: "this month", "6M": "these 6 months", Y: "this year" };
 const STAGGER = (i: number) => i * 90; // ms, like the design
-
-// "Written by Claude from 12 sessions this week and 112 over the last 8 weeks, plus your calendar."
-function footer(kind: PeriodKind, r: PeriodAnalysis): string {
-  const n = (x: number) => `${x} ${x === 1 ? "session" : "sessions"}`;
-  return `Written by Claude from ${n(r.sessions)} ${THIS[kind]} and ${r.latelySessions} over the last 8 weeks${r.calendar ? ", plus your calendar" : ""}.`;
-}
 
 function Sparkle() {
   return (
@@ -414,9 +407,6 @@ function AnalysisPanel({ state, period, onHide, onRetry }: {
               {p.node}
             </div>
           ))}
-          <div className="wl-analysis-up wl-analysis-foot" style={{ animationDelay: `${STAGGER(parts.length)}ms` }}>
-            {footer(period.kind, state.result)}
-          </div>
         </div>
       )}
     </section>

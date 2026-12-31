@@ -331,7 +331,6 @@
 .wl-analysis-text.is-secondary { color: var(--color-text-secondary); }
 .wl-analysis-part.is-try { padding: 14px 16px; margin: 0 -16px; border-radius: var(--radius-menu); background: var(--color-analysis-try-bg); }
 .wl-analysis-try-label { font-size: var(--text-sm); font-weight: 600; color: var(--color-green-label); }
-.wl-analysis-foot { font-size: var(--text-xs); color: var(--color-text-tertiary); }
 
 @media (prefers-reduced-motion: reduce) {
   .wl-analysis, .wl-analysis-spin { animation: none; }

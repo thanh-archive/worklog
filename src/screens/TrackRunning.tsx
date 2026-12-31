@@ -68,7 +68,6 @@ export function TrackRunning() {
             </div>
           </div>
         </div>
-        <div className="wl-bottom-spacer" />
       </div>
     </div>
   );
