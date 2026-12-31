@@ -1,4 +1,4 @@
-/* "Best on desktop" (no design file: built from the sign-in screen's pieces;
+/* "Only on a computer" (no design file: built from the sign-in screen's pieces;
    .wl-signin-name and .wl-signin-google come from signin.css) */
 @import "./signin.css";
 
@@ -32,16 +32,6 @@
   margin-top: 32px;
 }
 .wl-narrow-copy { padding: 12px 22px; }
-.wl-narrow-continue {
-  padding: 8px 4px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-  cursor: pointer;
-}
-.wl-narrow-continue:hover { color: var(--color-text); }
 .wl-narrow-link {
   margin: 12px 0 0;
   font-size: var(--text-sm);

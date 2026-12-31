@@ -7,8 +7,14 @@ import { useLayoutEffect, useState, useSyncExternalStore, type RefObject } from 
 export const DESIGN_WIDTH = 1440;
 export const MIN_TYPE_SCALE = 0.6;
 
-// Below this width the app shows the "best on desktop" screen.
+// Below this width the app shows the "only on a computer" screen.
 export const NARROW_WIDTH = 800;
+
+// Phones and tablets, at any width. iPads say they're Macs, but no Mac has a
+// touch screen.
+export function isPhoneOrTablet(userAgent: string, maxTouchPoints: number): boolean {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
 
 function subscribe(onChange: () => void) {
   window.addEventListener("resize", onChange);

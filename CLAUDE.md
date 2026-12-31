@@ -123,9 +123,10 @@ The user is learning. Explain each command in one plain line before running it.
 - Window sizes: designed for desktop windows 800–1920px wide, 600px+ tall.
   Big type uses clamp() tokens (60–100% of the design size, full at 1440
   wide; `src/lib/viewport.ts` mirrors that for the goal box). Calendars
-  show as many whole weeks as fit (`HeatCalendar fit`). Under 800px wide,
-  `DesktopOnly` (App.tsx) shows `BestOnDesktop` instead of the routes,
-  except /privacy; "Continue anyway" lasts for the tab. The store sits
+  show as many whole weeks as fit (`HeatCalendar fit`). Phones and
+  tablets (any width) and windows under 800px get `BestOnDesktop` instead of
+  the routes (`DesktopOnly` in App.tsx), except /privacy. There is no way
+  past it, on purpose. The store sits
   above it, so a running session and its heartbeat carry on.
 - Charts (`/charts`, design/charts/): Time and Projects tabs, periods
   W / M / 6M / Y like Apple Health. Tab, period and steps back live in the
