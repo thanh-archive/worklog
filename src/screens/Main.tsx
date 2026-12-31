@@ -3,9 +3,11 @@ import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
 import { ExploreRow } from "../components/ExploreRow";
+import { SignInLine } from "../components/SignInLine";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
 import { formatHours, formatLongDate, homeStats, totalSeconds } from "../lib/stats";
+import { noteClosed } from "../lib/guest";
 import { useNow, useStore } from "../useStore";
 import "./main.css";
 
@@ -13,10 +15,11 @@ const WEEKS = 26; // the "Last 6 months" stats
 const CALENDAR_MAX_WEEKS = 52; // the calendar shows as many weeks as fit, up to a year
 
 export function Main() {
-  const { sessions, activeProjects, addProject, finishProject } = useStore();
+  const { sessions, activeProjects, addProject, finishProject, guest, running } = useStore();
   const now = useNow(30_000);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
+  const [note, setNote] = useState(() => !noteClosed.get());
   const [finishing, setFinishing] = useState<string | null>(null);
 
   // Stats, all worked out from raw sessions (src/lib/stats.ts)
@@ -125,6 +128,12 @@ export function Main() {
               );
             })}
           </div>
+          {guest && note && !running && (
+            <div className="wl-home-note">
+              <SignInLine />
+              <button type="button" aria-label="Hide this note" title="Hide" onClick={() => { noteClosed.set(true); setNote(false); }}>×</button>
+            </div>
+          )}
         </div>
       </div>
     </div>

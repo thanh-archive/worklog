@@ -56,9 +56,25 @@ describe("one shared list", () => {
     expect(await runAs(db, BO, "select count(*)::int as n from public.questions")).toEqual([{ n: 3 }]);
   });
 
-  it("visitors who aren't signed in can't read it", async () => {
+  it("visitors who aren't signed in read only the live questions", async () => {
+    await seed(2);
+    await db.exec(`update public.questions set archived_at = now() where id = '${q(2)}'`);
+    expect(await runAs(db, null, "select id, text, topic, archived_at from public.questions order by created_at")).toEqual([
+      { id: q(1), text: "Question 1", topic: "T", archived_at: null },
+    ]);
+  });
+
+  it("visitors can't change questions or read anything else", async () => {
     await seed(1);
-    expect(await runAs(db, null, "select * from public.questions")).toMatch(/permission denied/);
+    for (const sql of [
+      "insert into public.questions (text, topic) values ('x', 'T')",
+      "update public.questions set text = 'x'",
+      "delete from public.questions",
+      "select * from public.users",
+      "select * from public.projects",
+      "select * from public.sessions",
+      "select * from public.question_views",
+    ]) expect(await runAs(db, null, sql), sql).toMatch(/permission denied/);
   });
 
   it("signed-in people can't add, change or delete questions", async () => {

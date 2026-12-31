@@ -15,7 +15,7 @@
 .wl-stat-value.is-empty { color: var(--color-text-tertiary); }
 
 .wl-first-side { padding: 40px var(--space-edge); gap: 22px; overflow: auto; }
-.wl-first-hint { font-size: var(--text-sm); color: var(--color-text-tertiary); margin-top: 4px; }
+.wl-first-signin { margin-top: 6px; }
 .wl-steps {
   list-style: none;
   margin: 0;
@@ -57,7 +57,6 @@
 }
 .wl-step-title { font-size: var(--text-md); font-weight: 500; }
 .wl-step-count { font-size: var(--text-xs); color: var(--color-text-tertiary); white-space: nowrap; }
-.wl-step-sub { font-size: var(--text-xs); color: var(--color-text-tertiary); margin-top: 2px; line-height: 1.45; }
 .wl-step-form { display: flex; gap: 8px; margin-top: 10px; }
 .wl-step-list {
   display: flex;

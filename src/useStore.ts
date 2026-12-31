@@ -1,13 +1,23 @@
 // Read the app's memory from any screen: const { sessions } = useStore();
 import { createContext, useContext, useEffect, useState } from "react";
-import type { Account, AppData, Outcome, Session, SyncResult, SyncStatus } from "./data";
+import type { Account, AppData, Outcome, Project, Session, SyncResult, SyncStatus } from "./data";
 import type { SessionEdit } from "./lib/sessionEdit";
 import type { RunningSession } from "./lib/timer";
 
 // "real" = your Supabase data. "demo" = src/fakeData.ts, dev-only.
 export type DataMode = "real" | "demo";
 
+// Signing in with work from this browser that would make too many projects:
+// `need` of these must be finished first.
+export type Choosing = { need: number; here: Project[]; account: Project[]; hours: Map<string, number> /* project → seconds */ };
+export type Moved = { projects: number; sessions: number };
+
 export type Store = AppData & {
+  guest: boolean; // nobody signed in: everything stays in this browser
+  choosing: Choosing | null;
+  finishAndMove: (projectIds: string[]) => Promise<void>;
+  moved: Moved | null; // just copied into the account, for the note
+  dismissMoved: () => void;
   mode: DataMode;
   setMode: (m: DataMode) => void;
   ready: boolean; // false while the first load is in progress

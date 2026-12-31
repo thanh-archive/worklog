@@ -15,7 +15,7 @@ import "./charts.css";
 // /charts?view=projects&period=M&back=2: the tab, the period kind and how
 // many periods back. Switching tabs keeps the period.
 export function Charts() {
-  const { sessions, projects, account, mode } = useStore();
+  const { sessions, projects, account, mode, guest } = useStore();
   const now = useNow(60_000);
   const [params, setParams] = useSearchParams();
 
@@ -113,7 +113,7 @@ export function Charts() {
 
           {shown ? (
             <AnalysisPanel state={shown} period={period} onHide={() => setAnalysis(null)} onRetry={analyze} />
-          ) : (
+          ) : !guest && ( // Analyze needs an account
             <button type="button" className="wl-charts-analyze" onClick={analyze} aria-controls="wl-analysis" aria-expanded="false">
               <Sparkle />{ANALYZE[kind]}
             </button>

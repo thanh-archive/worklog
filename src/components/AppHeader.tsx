@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useStore } from "../useStore";
 import { AvatarLink } from "./AvatarLink";
 
@@ -11,7 +11,8 @@ type Props = {
 };
 
 export function AppHeader({ current, glass = false, border = false, right }: Props) {
-  const { running } = useStore();
+  const { running, guest } = useStore();
+  const { pathname } = useLocation();
   const tabs = [
     { id: "home", label: "Home", to: "/" },
     { id: "track", label: "Track", to: running ? "/track/running" : "/track" },
@@ -32,6 +33,10 @@ export function AppHeader({ current, glass = false, border = false, right }: Pro
       <div className="wl-header-right">
         {right}
         <AvatarLink current={current === null} />
+        {/* Not in the middle of a session: sign in once it's saved. */}
+        {guest && !running && pathname !== "/finish" && (
+          <Link to="/signin" state={{ from: pathname }} className="wl-header-signin">Sign in</Link>
+        )}
       </div>
     </div>
   );

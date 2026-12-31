@@ -97,3 +97,4 @@
   color: var(--color-green-label-strong);
   animation: wl-rise 0.35s ease 1.45s both;
 }
+.wl-saved-actions .wl-signin-ask { margin-left: 16px; }

@@ -439,3 +439,23 @@
 @keyframes wl-contact-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .wl-contact-in { display: inline-block; animation: wl-contact-in 0.25s ease both; }
 @media (prefers-reduced-motion: reduce) { .wl-contact-in { animation: none; } }
+
+/* ---------- Without signing in ---------- */
+.wl-header-signin,
+.wl-header-signin:hover {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-button-primary-bg);
+  color: var(--color-button-primary-text);
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.wl-header-signin:hover { background: var(--color-button-primary-hover); }
+/* "Sign in to save your progress" */
+.wl-signin-ask { font-size: var(--text-md); color: var(--color-text-secondary); }
+.wl-signin-ask a { color: var(--color-link-inline); text-decoration: underline; }
+.wl-moved-note { color: var(--color-text); }

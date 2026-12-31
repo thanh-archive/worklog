@@ -1,15 +1,29 @@
 import { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { Blobs } from "../components/Blobs";
 import { GoogleLogo } from "../components/GoogleLogo";
 import { GOOGLE_CLIENT_ID, loadGoogleIdentity, makeNonce } from "../lib/googleSignIn";
 import { useAuth } from "../useAuth";
+import { useStore } from "../useStore";
 import "./signin.css";
 
-// Shown instead of the app while signed out (design/Sign-In.html).
+// /signin: opened from "Sign in". Once signed in, on to Home.
+export function SignInPage() {
+  const { user } = useAuth();
+  const { running } = useStore();
+  const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
+  if (user) return <Navigate to="/" replace />;
+  if (running) return <Navigate to="/track/running" replace />; // finish the session first
+  return <SignIn onSkip={() => navigate(from, { replace: true })} />;
+}
+
+// Also shown before the app to someone who was signed in before (AppGate).
+// Design: design/Sign-In.html, plus "Continue without signing in".
 // Uses Google's own button, so Google's popup says "to continue to Worklog".
 // If Google's script can't load, it falls back to our button, which signs in
 // through Supabase's page instead.
-export function SignIn() {
+export function SignIn({ onSkip }: { onSkip: () => void }) {
   const { signInWithGoogle, signInWithGoogleToken } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +105,9 @@ export function SignIn() {
               <div ref={googleSlot} className="wl-signin-gsi" />
             )}
           </div>
+          <button type="button" className="wl-signin-skip" onClick={onSkip} disabled={busy}>
+            Continue without signing in
+          </button>
           {busy && !fallback && <p className="wl-signin-status" role="status">Signing in…</p>}
           {error && <p className="wl-signin-error" role="alert">Couldn’t sign in: {error}</p>}
         </main>
