@@ -2,15 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { HeatCalendar } from "../components/HeatCalendar";
+import { SignInLine } from "../components/SignInLine";
 import { WeekBars } from "../components/WeekBars";
 import { MAX_ACTIVE_PROJECTS } from "../data";
 import { formatLongDate } from "../lib/stats";
 import { useNow, useStore } from "../useStore";
 import "./firstday.css";
 
-// Home for a brand-new user (no sessions yet): an empty calendar and 3 setup steps.
+// Home for a brand-new user (no sessions yet): an empty calendar and 2 setup steps.
+// Wording and sizes on the right were chosen after design/First-Day.html.
 export function FirstDay() {
-  const { activeProjects, addProject } = useStore();
+  const { activeProjects, addProject, guest, running } = useStore();
   const now = useNow(60_000);
   const [name, setName] = useState("");
 
@@ -31,7 +33,7 @@ export function FirstDay() {
             <div className="wl-first-date">{formatLongDate(now)}</div>
             <div className="wl-h1 wl-first-welcome">Welcome to Worklog</div>
           </div>
-          <HeatCalendar sessions={[]} now={now} weeks={52} fit cell={24} gap={4} radius={6} showMonths showLegend />
+          <HeatCalendar sessions={[]} now={now} weeks={52} fit cell={24} gap={4} radius={6} showMonths />
           <div className="wl-first-stats">
             <div><div className="wl-label">Current streak</div><div className="wl-stat-value is-empty">0 days</div></div>
             <div><div className="wl-label">This week</div><div className="wl-stat-value is-empty">0h</div></div>
@@ -42,8 +44,8 @@ export function FirstDay() {
 
         <div className="wl-side wl-first-side">
           <div>
-            <h2 className="wl-h2">Get set up</h2>
-            <div className="wl-first-hint">Two steps. About a minute.</div>
+            <h2 className="wl-h1">Get started</h2>
+            {guest && !running && <div className="wl-first-signin"><SignInLine /></div>}
           </div>
           <ol className="wl-steps">
             <li>
@@ -61,7 +63,6 @@ export function FirstDay() {
                   <div className="wl-step-title">Create your first project</div>
                   <div className="wl-step-count">{added.length} of {MAX_ACTIVE_PROJECTS}</div>
                 </div>
-                <div className="wl-step-sub">Name what you are working on. You can have up to 10.</div>
                 <div className="wl-step-form">
                   <label htmlFor="wl-sname" className="wl-visually-hidden">Project name</label>
                   <input
@@ -72,7 +73,7 @@ export function FirstDay() {
                     maxLength={60}
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && add()}
-                    placeholder="e.g. Thesis — Chapter 3"
+                    placeholder="Project Hail Mary"
                   />
                   <button type="button" className="wl-input-button" onClick={add}>Add</button>
                 </div>
@@ -93,7 +94,6 @@ export function FirstDay() {
               <span className="wl-step-num">2</span>
               <div className="wl-step-body">
                 <div className="wl-step-title">Start your first session</div>
-                <div className="wl-step-sub">30 minutes turns today green.</div>
                 {has && (
                   <Link to={`/track?project=${added[0].id}`} className="wl-in wl-btn wl-btn-primary wl-first-start">
                     Start session

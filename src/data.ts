@@ -7,6 +7,8 @@
 // (Date.now() style). Totals, streaks and hours are NOT here: SPEC.md says
 // they're always calculated from sessions (see src/lib/stats.ts).
 import { type ProgressEvent, parseLine, splitLines } from "./lib/analysisProgress";
+import type { GuestWork } from "./lib/guest";
+import type { MovePlan } from "./lib/guestMove";
 import { browserTimeZone } from "./lib/stats";
 import type { RunningSession } from "./lib/timer";
 import { supabase, SUPABASE_KEY, SUPABASE_URL } from "./lib/supabase";
@@ -105,7 +107,7 @@ export async function loadData(): Promise<Loaded> {
     loadAccount(),
     readAll((a, b) => supabase.from("projects").select("id, name, created_at, finished_at").order("created_at", { ascending: false }).range(a, b)),
     // The shared list (everyone sees the same questions)…
-    readAll((a, b) => supabase.from("questions").select("id, text, topic, archived_at").order("created_at").range(a, b)),
+    loadQuestions(),
     // …and how often *you* have been shown each one.
     readAll((a, b) => supabase.from("question_views").select("question_id, times_shown, last_shown_at").range(a, b)),
     readAll<SessionRow>((a, b) =>
@@ -121,14 +123,19 @@ export async function loadData(): Promise<Loaded> {
     account,
     projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: ms(p.created_at)!, finishedAt: ms(p.finished_at) })),
     questions: questions.map((q) => ({
-      id: q.id, text: q.text, topic: q.topic,
+      ...q,
       timesShown: seen.get(q.id)?.times_shown ?? 0,
       lastShownAt: ms(seen.get(q.id)?.last_shown_at ?? null),
-      archivedAt: ms(q.archived_at),
     })),
     sessions: sessions.filter((s) => s.ended_at !== null).map(toSession),
     running: toRunning(sessions.find((s) => s.ended_at === null)),
   };
+}
+
+// The shared questions. Works signed out too (live ones only).
+export async function loadQuestions(): Promise<Question[]> {
+  const rows = await readAll((a, b) => supabase.from("questions").select("id, text, topic, archived_at").order("created_at").range(a, b));
+  return rows.map((q) => ({ id: q.id, text: q.text, topic: q.topic, timesShown: 0, lastShownAt: null, archivedAt: ms(q.archived_at) }));
 }
 
 // The users row. An empty time zone means first sign-in: save the browser's.
@@ -214,14 +221,14 @@ export async function stopSession(s: Session): Promise<boolean> {
 // Finish → Save session: how it went and what you produced.
 export async function saveOutcome(id: string, outcome: Outcome | null, output: string | null) {
   check(await supabase.from("sessions").update({ outcome, output }).eq("id", id).select("id"));
-  sortWorkType(id);
+  void sortWorkType(id);
 }
 
 // After a save: classify-session sets the session's kind of work (writing,
 // building, …) for the analysis, from its goal and output. Not awaited, and
 // a failure is ignored: the session is already saved; its kind stays empty.
-function sortWorkType(id: string) {
-  supabase.functions.invoke("classify-session", { body: { session_id: id } }).catch(() => {});
+async function sortWorkType(id: string) {
+  await supabase.functions.invoke("classify-session", { body: { session_id: id } }).catch(() => {});
 }
 
 // Finish → Discard: the session is removed.
@@ -453,7 +460,7 @@ export async function updateSession(s: Session) {
     paused_seconds: s.pausedSeconds,
   }).eq("id", s.id).not("ended_at", "is", null).is("deleted_at", null).select("id"));
   if (!rows.length) throw new Error("That session can’t be edited.");
-  sortWorkType(s.id); // the goal or output may have changed
+  void sortWorkType(s.id); // the goal or output may have changed
 }
 
 // Log → Delete marks it deleted (Undo clears the mark). A daily job removes
@@ -463,4 +470,56 @@ export async function setSessionDeleted(id: string, deleted: boolean) {
     .update({ deleted_at: deleted ? new Date().toISOString() : null })
     .eq("id", id).not("ended_at", "is", null).select("id"));
   if (!rows.length) throw new Error("That session can’t be deleted.");
+}
+
+// ---------------------------------------------------------------- signing in after working without an account
+
+// Copies the browser's work into the account. `finish` = projects the person
+// chose to finish so it all fits. Safe to run again if it fails halfway: ids
+// were made in the browser, so rows already copied are skipped.
+export async function moveGuestWork(work: GuestWork, plan: MovePlan, finish: string[]) {
+  const now = Date.now();
+  if (finish.length) {
+    check(await supabase.from("projects").update({ finished_at: iso(now) }).in("id", finish).is("finished_at", null).select("id"));
+  }
+  if (plan.add.length) {
+    check(await supabase.from("projects").insert(plan.add.map((p) => {
+      const finishedAt = p.finishedAt ?? (finish.includes(p.id) ? now : null);
+      return { id: p.id, name: p.name, created_at: iso(p.createdAt), finished_at: finishedAt === null ? null : iso(finishedAt) };
+    })).select("id"));
+  }
+  for (let i = 0; i < work.sessions.length; i += 500) {
+    check(await supabase.from("sessions").upsert(work.sessions.slice(i, i + 500).map((s) => ({
+      id: s.id,
+      project_id: s.projectId === null ? null : plan.projectIds.get(s.projectId) ?? s.projectId,
+      question_id: s.questionId,
+      goal: s.goal,
+      started_at: iso(s.startedAt),
+      ended_at: iso(s.endedAt),
+      last_ping_at: iso(s.endedAt),
+      paused_seconds: s.pausedSeconds,
+      outcome: s.outcome,
+      output: s.output,
+      end_reason: s.endReason,
+    })), { onConflict: "id", ignoreDuplicates: true }).select("id"));
+  }
+
+  // The work is in. The rest is nice to have: a failure here must not make
+  // the browser keep its copy and send everything again.
+  try {
+    check(await supabase.rpc("count_from_first_session")); // Charts can go back to the first one
+    const shown = Object.entries(work.views);
+    if (shown.length) {
+      const seen = new Map(check(await supabase.from("question_views").select("question_id, times_shown")).map((v) => [v.question_id, v.times_shown as number]));
+      check(await supabase.from("question_views").upsert(shown.map(([id, v]) => ({
+        question_id: id, times_shown: (seen.get(id) ?? 0) + v.timesShown, last_shown_at: iso(v.lastShownAt),
+      })), { onConflict: "user_id,question_id" }).select("question_id"));
+    }
+  } catch (e) {
+    console.warn("Moved the work, but not all of its extras:", e);
+  }
+  // Sort the newest into kinds of work for the analysis, one at a time.
+  void (async () => {
+    for (const s of work.sessions.slice(-50)) if (s.goal || s.output) await sortWorkType(s.id);
+  })();
 }

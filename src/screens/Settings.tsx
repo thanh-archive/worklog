@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { AppHeader } from "../components/AppHeader";
 import { ContactDeveloper } from "../components/ContactDeveloper";
 import {
@@ -17,6 +17,8 @@ import "./settings.css";
 // admin's Explore sync, and Contact developer (design/Contact-Developer.html).
 export function Settings() {
   const { user } = useAuth();
+  const { guest } = useStore();
+  if (guest) return <Navigate to="/" replace />; // everything here belongs to an account
   return (
     <div className="wl-page wl-settings-page">
       <AppHeader current={null} border />

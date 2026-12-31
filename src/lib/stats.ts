@@ -279,8 +279,9 @@ export function formatMinutes(sec: number): string {
   return `${Math.floor(sec / 60)}m`;
 }
 
-// Hours as the unit: 12.5h · 31h · 486h
+// Minutes under an hour, then hours: 12m · 12.5h · 31h · 486h (nothing yet: 0h)
 export function formatHours(sec: number): string {
+  if (sec > 0 && sec < 3600) return sec < 60 ? "<1m" : formatMinutes(sec);
   const h = sec / 3600;
   if (h >= 100) return `${Math.round(h)}h`;
   return `${Number(h.toFixed(1))}h`;

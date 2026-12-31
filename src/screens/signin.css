@@ -67,3 +67,15 @@
   font-size: var(--text-sm);
   color: var(--badge-missed-fg);
 }
+.wl-signin-skip {
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.wl-signin-skip:hover { color: var(--color-text); text-decoration: underline; }

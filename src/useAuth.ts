@@ -8,6 +8,7 @@ export type Auth = {
   // Google's button gave us an ID token; Supabase checks it. Error message, or null.
   signInWithGoogleToken: (idToken: string, nonce: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  signOutHere: () => Promise<void>; // this browser only: other devices stay signed in
 };
 
 export const AuthContext = createContext<Auth | null>(null);

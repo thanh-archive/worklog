@@ -278,8 +278,6 @@
 /* ---------- Activity calendar ---------- */
 .wl-cal { display: flex; flex-direction: column; gap: 8px; }
 .wl-cal.is-fit { width: 100%; min-width: 0; }
-/* The legend sits at the grid's right edge, not the space's. */
-.wl-cal.is-fit .wl-cal-legend { width: calc(var(--weeks) * (var(--cell) + var(--cell-gap)) - var(--cell-gap)); }
 .wl-cal-months,
 .wl-cal-grid {
   display: grid;
@@ -305,16 +303,6 @@
 .wl-heat-3 { background: var(--heat-3); }
 .wl-heat-4 { background: var(--heat-4); }
 .wl-heat-future { background: transparent; }
-.wl-cal-legend {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
-  margin-top: 6px;
-  font-size: var(--text-2xs);
-  color: var(--color-text-tertiary);
-}
-.wl-cal-legend span.swatch { width: 11px; height: 11px; border-radius: 3px; }
 
 /* ---------- Week bars ---------- */
 .wl-bars {
@@ -451,3 +439,23 @@
 @keyframes wl-contact-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .wl-contact-in { display: inline-block; animation: wl-contact-in 0.25s ease both; }
 @media (prefers-reduced-motion: reduce) { .wl-contact-in { animation: none; } }
+
+/* ---------- Without signing in ---------- */
+.wl-header-signin,
+.wl-header-signin:hover {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-button-primary-bg);
+  color: var(--color-button-primary-text);
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.wl-header-signin:hover { background: var(--color-button-primary-hover); }
+/* "Sign in to save your progress" */
+.wl-signin-ask { font-size: var(--text-md); color: var(--color-text-secondary); }
+.wl-signin-ask a { color: var(--color-link-inline); text-decoration: underline; }
+.wl-moved-note { color: var(--color-text); }

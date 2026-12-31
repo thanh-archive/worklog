@@ -52,8 +52,24 @@ The user is learning. Explain each command in one plain line before running it.
   back to the old redirect through Supabase. The OAuth client's Authorized
   JavaScript origins must list every site it runs on. One client in `src/lib/supabase.ts`
   (settings in `.env.local`, see `.env.example`); `src/auth.tsx` +
-  `useAuth()` know who is signed in. Every route except `/privacy` sits
-  inside `<RequireSignIn>` in `src/App.tsx`.
+  `useAuth()` know who is signed in. The app's routes sit inside
+  `<AppGate>` in `src/App.tsx`; `/privacy` and `/signin` are outside it.
+- Without signing in (`useStore().guest`): new visitors go straight into the
+  app and everything is kept in localStorage by `src/lib/guest.ts`, which has
+  the same function names as data.ts so the store can use either. A browser
+  that has signed in before shows the sign-in screen first (AppGate).
+  "Sign in" is hidden while a session runs and on Finish. Guests have no
+  Settings, Analyze or Replay.
+- On sign-in the store's `arrive()` copies the browser's work into the
+  account (`planMove` in `src/lib/guestMove.ts`, `moveGuestWork` in data.ts):
+  same-named projects become one; over 10 active → `ChooseProjects`. The
+  browser's copy is cleared only after everything has arrived, and copying
+  again is safe. `count_from_first_session()` moves users.created_at back so
+  Charts reaches sessions older than the account.
+- Wording the user chose after the designs (don't change it back): Saved has
+  no "Session saved" and says "You’ve worked a total of 12m today"; First-Day
+  says "Get started"; the calendar has no Less/More legend. Time under an
+  hour shows as minutes; bar charts are at least 1 hour tall.
 
 ## Status
 
@@ -61,7 +77,7 @@ The user is learning. Explain each command in one plain line before running it.
   Recap, Surprise, Log. Routes are in `src/App.tsx`.
 - First-Day shows on Home while there are no sessions.
 - `/privacy` is public: it must stay visible when signed out. Keep it
-  outside `<RequireSignIn>`.
+  outside `<AppGate>`.
 - Dev-only switch (bottom-left, `npm run dev` only) flips between your real
   data and demo data.
 - Database: tables created on the Supabase project (users, projects,
@@ -75,8 +91,8 @@ The user is learning. Explain each command in one plain line before running it.
   while the person works). end_reason: stopped | tab_closed | timeout.
   A session ended by the database opens Finish with a note.
 - Database tests (`supabase/tests/`) run the real migrations in PGlite.
-- Explore questions are one shared list (`questions`, read-only for
-  everyone signed in); each person's times shown live in `question_views`.
+- Explore questions are one shared list (`questions`, read-only; visitors
+  who aren't signed in can read the live ones); each person's times shown live in `question_views`.
   Only the sync writes questions: Edge Function `sync-questions` (Deno;
   type-check with `deno check` inside its folder). Safe-changes logic is
   `sync-questions/plan.ts` (pure, tested); `apply_question_sync` never

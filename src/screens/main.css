@@ -169,3 +169,25 @@
   animation: wl-out 0.75s ease forwards;
   overflow: hidden;
 }
+
+/* "Sign in to save your progress" at the bottom, until it's closed */
+.wl-home-note {
+  flex: none;
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wl-home-note button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-tertiary);
+  font: inherit;
+  cursor: pointer;
+}
+.wl-home-note button:hover { background: var(--color-fill-hover-strong); color: var(--color-text); }

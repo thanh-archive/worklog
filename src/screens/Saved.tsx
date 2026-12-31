@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
 import { AppHeader } from "../components/AppHeader";
+import { SignInLine } from "../components/SignInLine";
 import { HeatCalendar } from "../components/HeatCalendar";
 import {
   currentStreak, dayKey, formatClock, formatHM, heatLevel,
@@ -20,7 +21,7 @@ export function Saved() {
 }
 
 function SavedContent({ sessionId, onReplay }: { sessionId: string; onReplay: () => void }) {
-  const { sessions } = useStore();
+  const { sessions, guest } = useStore();
   const nameOf = useSessionName();
   const session = sessions.find((s) => s.id === sessionId)!;
   const now = session.endedAt;
@@ -40,22 +41,22 @@ function SavedContent({ sessionId, onReplay }: { sessionId: string; onReplay: ()
       <AppHeader current="track" />
       <div className="wl-saved">
         <div className="wl-saved-left">
-          <div className="wl-in wl-saved-kicker">Session saved</div>
           <div className="wl-in wl-saved-project">{nameOf(session)}</div>
           <div className="wl-big-time">{formatClock(shown)}</div>
           <div className="wl-saved-today">
-            Today is now {formatHM(todayTotal)}
+            {/* Wording chosen after design/Saved.html, which still has the old text. */}
+            You’ve worked a total of {formatHM(todayTotal)} today
             {streak > 0 && ` · ${streak}-day streak`}
           </div>
           <div className="wl-saved-actions">
             <Link to={`/recap/${session.id}`} className="wl-btn wl-btn-primary wl-recap-button">See recap</Link>
-            <button type="button" className="wl-replay" onClick={onReplay}>
+            {guest ? <SignInLine /> : <button type="button" className="wl-replay" onClick={onReplay}>
               <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M13 8a5 5 0 1 1-1.5-3.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                 <path d="M12 1.5v3.2H8.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               Replay
-            </button>
+            </button>}
           </div>
         </div>
 

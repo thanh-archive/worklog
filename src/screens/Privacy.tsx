@@ -15,10 +15,19 @@ export function Privacy() {
 
       <main className="wl-privacy">
         <h1 className="wl-h1">Privacy</h1>
-        <div className="wl-label wl-privacy-date">Last updated December 16, 2026</div>
+        <div className="wl-label wl-privacy-date">Last updated December 30, 2026</div>
 
         <section>
-          <h2 className="wl-h2">What Worklog stores</h2>
+          <h2 className="wl-h2">Without signing in</h2>
+          <p>
+            Your projects and sessions are kept only in this browser, not on Worklog’s server.
+            Clearing your browser’s data erases them. When someone signs in on this browser, they
+            are copied into that person’s account and removed from the browser.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="wl-h2">What Worklog stores when you sign in</h2>
           <p>
             Your name and email, and the projects and sessions you log, including the goals
             you set and what you write about what you produced. It also keeps your time zone

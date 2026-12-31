@@ -41,6 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async signOut() {
       await supabase.auth.signOut();
     },
+    async signOutHere() {
+      await supabase.auth.signOut({ scope: "local" });
+    },
   };
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
