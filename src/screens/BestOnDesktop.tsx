@@ -28,7 +28,6 @@ export function BestOnDesktop({ onComputer }: { onComputer: boolean }) {
       <Blobs palette={0} />
       <div className="wl-page-content">
         <main className="wl-narrow">
-          <div className="wl-signin-name">Worklog</div>
           <h1 className="wl-narrow-line">{onComputer ? "Make this window wider to use Worklog." : "Worklog is designed for desktop."}</h1>
           {!onComputer && <p className="wl-narrow-sub">Open Worklog on your computer when you’re ready to start a session.</p>}
           {!onComputer && <div className="wl-narrow-actions">
