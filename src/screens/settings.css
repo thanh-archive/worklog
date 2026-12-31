@@ -5,6 +5,7 @@
   overflow: auto;
   display: flex;
   justify-content: center;
+  align-items: flex-start; /* grow with the content, so its bottom padding stays */
 }
 .wl-settings {
   width: 640px;
